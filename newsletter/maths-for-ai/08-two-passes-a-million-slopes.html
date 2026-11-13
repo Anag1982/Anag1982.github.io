@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Two passes, a million slopes — The Maths Underneath, Issue 8</title>
+  <meta name="description" content="The chain rule says linked rates multiply, and backpropagation is that rule organised over a computation graph: one forward sweep to fill in values, one backward sweep that delivers the gradient of every parameter at once. Why the numerical recipe from last issue cannot scale, and why the fix runs in roughly the time of two forward passes." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-ai/08-two-passes-a-million-slopes.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Two passes, a million slopes" />
+  <meta property="og:description" content="Last issue ended on a cost: one function evaluation per coordinate per side, two million evaluations for one gradient. The chain rule is the escape. Run the computation graph forward once, run it backward once, and every partial derivative arrives in the same sweep." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-ai/08-two-passes-a-million-slopes.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-ai/img/fig-08-the-graph-runs-both-ways.png" />
+  <meta property="article:published_time" content="2026-11-13" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Two passes, a million slopes",
+    "datePublished": "2026-11-13",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "The Maths Underneath" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-ai/08-two-passes-a-million-slopes.html",
+    "description": "The chain rule, computation graphs, and backpropagation: how the gradient of every parameter in a network arrives in one backward sweep, verified against the numerical estimate it replaces."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-ai/">The Maths Underneath</a><span class="sep">·</span>Issue 8
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">The Maths Underneath · Issue 8</p>
+      <h1 class="article-title">Two passes, a million slopes</h1>
+      <p class="article-meta">
+        <time datetime="2026-11-13">13 November 2026</time><span class="sep">·</span>7 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">Last issue ended on a bill. The numerical gradient recipe is honest, but it costs one function evaluation per coordinate per side, so a model with a million parameters needs two million evaluations for a single gradient, and a real training run takes millions of gradients. At that price, training would be impossible. The escape is one rule from school calculus, the only differentiation rule the table in issue 7 left out: the chain rule. Applied systematically across a network it acquires a name of its own, backpropagation, and it delivers every one of those million partial derivatives in roughly the time of two forward passes. This issue builds it, runs it, and checks it against the slow recipe it replaces.</p>
+
+      <h2>Multiply the linked rates</h2>
+
+      <p>Start with units, because they make the rule obvious. A small factory turns hours of labour into widgets, and widgets into revenue. Each worked hour makes 20 widgets, and each widget sells for 3. How does revenue change per extra hour? Chain the two rates: 3 revenue per widget times 20 widgets per hour is 60 revenue per hour. The intermediate quantity, widgets, cancels out of the units the way a common factor cancels out of a fraction.</p>
+
+      <p>That is the whole rule. If y depends on u and u depends on x, then dy/dx = (dy/du) &middot; (du/dx). A small push at the input travels through each stage, and each stage amplifies or shrinks it by that stage&rsquo;s local rate. The total effect is the local rates multiplied together. A longer chain just means more factors in the product, and a neural network is a very long chain: layer feeding layer, each one a function wrapped around the one before. To learn how the final error responds to a weight buried in the first layer, you multiply the local rates of every stage between, and the chain rule guarantees that this is not an approximation but the exact derivative.</p>
+
+      <h2>Draw the calculation as a graph</h2>
+
+      <p>For anything larger than a two-step chain, it helps to draw the computation as a graph: each operation a node, each edge carrying a value into the next operation. Take the small expression e = (a + b) &times; c with a = 2, b = 1, c = 3. Running the graph left to right, the addition node computes d = 3 and the multiplication node computes e = 9. That is the forward pass, and it is nothing new; it is just evaluating the expression while remembering the intermediate values.</p>
+
+      <p>The payoff is that the recorded graph can be run backwards. Start at the output, where the derivative of e with respect to itself is 1. At the multiplication node e = d &times; c, the local derivatives are &part;e/&part;d = c = 3 and &part;e/&part;c = d = 3. At the addition node, both local derivatives are 1, so the gradient arriving from above passes straight through: &part;e/&part;a = 3 &times; 1 = 3, and the same for b. One backward sweep, and every input has its gradient.</p>
+
+      <pre><code>a, b, c = 2.0, 1.0, 3.0
+d = a + b          # 3.0   forward
+e = d * c          # 9.0   forward
+d_d = c            # 3.0   de/dd, local rate at the multiply
+d_c = d            # 3.0   de/dc
+d_a = d_d * 1      # 3.0   chain rule through the addition
+d_b = d_d * 1      # 3.0
+print(e, d_a, d_b, d_c)   # 9.0 3.0 3.0 3.0</code></pre>
+
+      <p>Note the reuse. The multiplication node&rsquo;s result, &part;e/&part;d = 3, was computed once and then used by both a and b. In a deep network that sharing happens at enormous scale, and it is the reason backpropagation is fast: no gradient on the path back is ever recomputed. One more rule completes the picture. When a value feeds into more than one later operation, it influences the output along several paths, and its total gradient is the sum of what comes back along each path. The simple case is y = x &middot; x, where x enters the multiply twice: each copy contributes x, and adding them recovers the familiar 2x. Forgetting to add at a fork is the classic hand-written-backprop bug, and a model trained with it learns poorly for no visible reason.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-ai/img/fig-08-the-graph-runs-both-ways-stacked.png" />
+          <img src="/newsletter/maths-for-ai/img/fig-08-the-graph-runs-both-ways.png" alt="Left, the computation graph of e equals a plus b times c, each node annotated with its forward value in blue and its gradient in orange, the gradients filled in by one backward sweep; right, a log-log plot of forward-pass equivalents per gradient against parameter count, the numerical method climbing as two N to two million passes at a million parameters while backprop stays flat at about three" loading="lazy" />
+        </picture>
+        <figcaption>Left, the graph runs both ways: the forward sweep fills in each node&rsquo;s value, the backward sweep attaches to each node the derivative of the output with respect to it. Right, the price of each route: the numerical gradient needs 2N forward passes for N parameters, backpropagation about three passes&rsquo; worth of work however large N grows.</figcaption>
+      </figure>
+
+      <h2>Backwards through a real network</h2>
+
+      <p>Put the pieces together on the smallest network worth the name: an input of three features, a hidden layer of four units with a tanh nonlinearity, and a single output compared to a target by squared error. The forward pass is two of the matrix multiplies from issue 4. The backward pass applies this issue&rsquo;s rules from the loss back to the first weight matrix, using one derivative from the table in issue 7 plus the fact that tanh&rsquo;s derivative is 1 &minus; tanh&sup2;.</p>
+
+      <pre><code>import numpy as np
+rng = np.random.default_rng(0)
+x = rng.normal(size=3)                      # one input example
+target = 1.5
+W1 = rng.normal(size=(4, 3)) * 0.5; b1 = np.zeros(4)
+W2 = rng.normal(size=4) * 0.5;      b2 = 0.0
+
+# forward pass
+h = np.tanh(W1 @ x + b1)
+y_hat = W2 @ h + b2
+loss = 0.5 * (y_hat - target)**2
+print(round(loss, 4))                       # 1.2769
+
+# backward pass: chain the local rates, output to input
+d_yhat = y_hat - target                     # d loss / d y_hat
+dW2 = d_yhat * h                            # d loss / d W2
+dh = d_yhat * W2                            # into the hidden layer
+dh_pre = dh * (1 - h**2)                    # through tanh
+dW1 = np.outer(dh_pre, x)                   # d loss / d W1</code></pre>
+
+      <p>Four lines of backward pass, and every weight in the network has its gradient. But why trust a hand derivation? Here issue 7&rsquo;s numerical recipe earns its keep in its proper role: not as the way to compute gradients, but as the way to check them. Nudge one weight, watch the loss, and compare.</p>
+
+      <pre><code>def loss_only():
+    return 0.5 * (W2 @ np.tanh(W1 @ x + b1) + b2 - target)**2
+
+eps = 1e-6
+numeric = np.zeros_like(W2)
+for i in range(len(W2)):
+    W2[i] += eps; up = loss_only()
+    W2[i] -= 2*eps; down = loss_only()
+    W2[i] += eps
+    numeric[i] = (up - down) / (2 * eps)
+
+print(np.abs(dW2 - numeric).max())   # 1.1e-10 -> the backprop is correct</code></pre>
+
+      <p>The analytic gradient and the numerical one agree to about ten decimal places, and the same check on W1 agrees just as closely. This comparison is called a gradient check, and it is exactly how practitioners confirm a hand-written backward pass before trusting it. The two methods are partners: one slow and certain, one fast and derived, and agreement between them is the evidence the derivation holds.</p>
+
+      <h2>Why this is the algorithm that made deep learning possible</h2>
+
+      <p>Count the costs once more. The network above has 21 parameters, so the numerical route needs 42 evaluations per gradient while the backward pass costs about as much arithmetic as one extra forward pass. Scale to a million parameters and the numerical route needs two million evaluations; backpropagation still costs roughly the same as two forward passes, because the backward sweep visits each node once whatever the parameter count. That flat line against that climbing one is the entire economics of modern AI.</p>
+
+      <p>Nobody writes these backward passes by hand for real networks. Frameworks such as PyTorch and JAX record the computation graph as the forward pass runs, then walk it backward automatically, applying the same node-by-node rule you just applied yourself. The machinery is called automatic differentiation, and when the quantities flowing through are vectors rather than single numbers, the local rates become matrices of partial derivatives, Jacobians, and the multiplications become the matrix products of issue 4. Nothing conceptually new is added; the chain rule simply acquires shapes. Understanding what the machinery does, and the gradient check that guards it, is what lets you debug a model when the numbers go wrong.</p>
+
+      <p>We can now compute the gradient of a loss with respect to every weight in a deep network, cheaply and exactly. What we have not yet done is use it well. Next issue takes the gradient and turns the handle: gradient descent as an actual training loop, the learning rate that decides whether it converges or explodes, the stochastic version that makes it affordable on real datasets, and the momentum and Adam variants that make it fast. The walk downhill begins.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">Follow along with the code</p>
+      <p>
+        Everything in this issue runs in the free companion notebook for this series, which opens in
+        your browser with nothing to install. The full sequence, with all the figures and worked
+        examples, is collected in the book <em>Maths for AI</em>. The newsletter stands on its own,
+        and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://colab.research.google.com/github/biddu/maths-for-ai-notebooks/blob/main/06_chain_rule_backprop.ipynb" target="_blank" rel="noopener">Open the notebook</a>
+        <a class="btn btn-outline" href="https://www.amazon.co.uk/dp/B0H7QM2BB6" target="_blank" rel="noopener">Maths for AI on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-ai/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-ai/07-the-arrow-that-points-uphill.html">&larr; The arrow that points uphill</a>
+      <span>Issue 9 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

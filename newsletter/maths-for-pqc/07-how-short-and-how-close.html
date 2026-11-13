@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How short, and how close — After Shor, Issue 7</title>
+  <meta name="description" content="The two average-case problems the NIST standards actually rest on. Short Integer Solution is exact SVP on a random q-ary lattice: find a short vector satisfying a public linear relation, which is why it backs the signatures. Learning With Errors is exact BDD on the other q-ary family: a noisy linear system hides a secret, which is why it backs the encryption. Both stated properly, both run on lattices small enough to draw." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-pqc/07-how-short-and-how-close.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="How short, and how close" />
+  <meta property="og:description" content="SIS and LWE: the same two q-ary lattice families from issue 5, asked the two questions issue 6 made precise. One geometric difference, how short versus how close, is why FIPS 203 and FIPS 204 are two different scheme shapes on the same ring." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-pqc/07-how-short-and-how-close.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-pqc/img/fig-07-the-noisy-target.png" />
+  <meta property="article:published_time" content="2026-11-13" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How short, and how close",
+    "datePublished": "2026-11-13",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "After Shor" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-pqc/07-how-short-and-how-close.html",
+    "description": "Short Integer Solution and Learning With Errors stated properly: SVP and BDD on random q-ary lattices, the noise distribution ML-KEM actually samples, and the module dial that sets the three security categories."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-pqc/">After Shor</a><span class="sep">·</span>Issue 7
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">After Shor · Issue 7</p>
+      <h1 class="article-title">How short, and how close</h1>
+      <p class="article-meta">
+        <time datetime="2026-11-13">13 November 2026</time><span class="sep">·</span>8 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">Open FIPS 203 or FIPS 204 and search for the letters SIS or LWE: they appear nowhere. Both standards specify arithmetic directly, sample a matrix, sample short vectors, multiply, add noise, encode bytes. Yet every security claim either document makes rests on two named problems the text never names, and this issue is where the last two issues&rsquo; promises are collected. Issue 5 built two families of lattice from a random matrix A over Z&#8339; and said they were not decoration. Issue 6 supplied the vocabulary: SVP, BDD, and the reduction that connects a fixed hard lattice to a randomly generated one. The two average-case problems that vocabulary was built for are the Short Integer Solution problem, which is exact SVP restricted to the first family, and Learning With Errors, which is exact BDD restricted to the second. Nothing new is invented below. The same two objects issue 5 drew, asked the questions issue 6 made precise.</p>
+
+      <h2>SIS: how short</h2>
+
+      <p>The Short Integer Solution problem, SIS, hands you a uniformly random matrix A with m rows and n columns of clock-face numbers and asks for a nonzero integer vector x with Ax &equiv; 0 (mod q) and &#8214;x&#8214; &le; &beta;. Read against issue 5&rsquo;s definition of &Lambda;&#8869;&#8339;(A), the lattice of all integer vectors that A sends to zero mod q, this is no new problem at all: it is SVP on that lattice, with success capped at radius &beta; rather than demanding the true shortest length. The genuinely new ingredient is where A comes from. Issue 6&rsquo;s SVP was a question about one fixed lattice; SIS fixes the <em>distribution</em> A is drawn from and asks the question about the lattice that distribution produces, because a scheme generates a fresh random A for every key, so its security cannot depend on any one lattice being hard, only on a random one being hard with overwhelming probability.</p>
+
+      <p>A short solution is not automatic, and whether one exists is a counting argument you can run yourself. Consider all vectors with coordinates in {0, &hellip;, B}: there are (B + 1)&#8319; of them, and each maps via x &#8614; Ax mod q into a set of size q&#7504;. Whenever (B + 1)&#8319; exceeds q&#7504;, the pigeonhole principle forces two distinct vectors to collide, and their difference is a nonzero solution with every coordinate in [&minus;B, B], hence norm at most B&radic;n. This is Ajtai&rsquo;s original 1996 argument, and it is the q-ary special case of the same counting that gave Minkowski&rsquo;s theorem in issue 5. The running example confirms it. For q = 5 and A = (2, 1), the smallest B with (B + 1)&sup2; &gt; 5 is B = 2, guaranteeing a solution of norm at most 2&radic;2 &asymp; 2.83, and brute force finds the actual optimum sitting just under the guarantee:</p>
+
+      <pre><code>import numpy as np
+q = 5
+sols = [(x1, x2) for x1 in range(-2, 3) for x2 in range(-2, 3)
+        if (x1, x2) != (0, 0) and (2*x1 + x2) % q == 0]
+print(sols)                        # [(-2, -1), (-1, 2), (1, -2), (2, 1)]
+print(np.hypot(2, 1))              # 2.236... = sqrt(5), the shortest possible</code></pre>
+
+      <p>Why signatures live here: the function f(x) = Ax mod q, restricted to short x, is a hash function, and two distinct short inputs that collide are exactly an SIS solution, their difference. A signature forgery in ML-DSA amounts to producing a short vector consistent with a public linear relation, the same fact one level up, with the scalars replaced by the ring elements of issue 3. Producing a signature means <em>constructing a short vector</em>. SIS is the how-short question.</p>
+
+      <h2>LWE: how close</h2>
+
+      <p>The other family, &Lambda;&#8339;(A), asks a different kind of question. Fix a secret vector s and an error distribution &chi; over small integers. An LWE sample draws a uniformly random a, a small noise e, and outputs the pair (a, &#10216;a, s&#10217; + e mod q): a linear equation in the secret, told to you almost truthfully. Stack m samples and the noiseless part As sweeps out exactly the q-ary lattice issue 5 built, while the published b = As + e sits a small distance &#8214;e&#8214; from the genuine lattice point. Search-LWE, recover s, is therefore BDD from issue 6: decode a noisy target back to the nearest lattice point. And issue 6&rsquo;s uniqueness threshold stops being a side remark. Decoding is well-posed only while the noise stays under half the lattice&rsquo;s shortest vector, &lambda;&#8321;/2.</p>
+
+      <p>The toy lattice in the figure is small enough to check every claim by hand. Take q = 11 and one-dimensional secrets, with A the column (3, 5), so the lattice is the set of points (3s, 5s) mod 11 in centered representatives, plus all shifts by 11. Its shortest nonzero vector has length &radic;5 &asymp; 2.236, so the promise radius is &lambda;&#8321;/2 &asymp; 1.118. The secret s = 4 has noiseless point (1, &minus;2). Add noise e = (1, 0), length 1, comfortably inside the promise, and the nearest lattice point to the target is still (1, &minus;2): decoding recovers s = 4. Add e = (1, &minus;1) instead, length &radic;2 &asymp; 1.414, outside the promise, and the nearest lattice point to the target is now (2, &minus;4), the noiseless point of a different secret, s = 8. A decoder built on this lattice, run on that draw, returns the wrong value and never knows. This is not a contrived failure: it is the exact mechanism behind the small but nonzero decryption-failure probability ML-KEM&rsquo;s parameters are chosen to suppress.</p>
+
+      <pre><code>q = 11
+pts = [(3*s % q - q*((3*s % q) > q//2) + 11*k1,
+        5*s % q - q*((5*s % q) > q//2) + 11*k2, s)
+       for s in range(q) for k1 in range(-6, 7) for k2 in range(-6, 7)]
+def decode(t):
+    return min(pts, key=lambda p: np.hypot(p[0]-t[0], p[1]-t[1]))
+print(decode((1+1, -2+0))[2])    # 4  -> ||e|| = 1 decodes correctly
+print(decode((1+1, -2-1))[2])    # 8  -> ||e|| = sqrt(2) decodes to the wrong secret</code></pre>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-pqc/img/fig-07-the-noisy-target-stacked.png" />
+          <img src="/newsletter/maths-for-pqc/img/fig-07-the-noisy-target.png" alt="Two panels of the toy LWE lattice for q equals eleven and A equals the column three five: in the first, the target b equals As plus e with noise of length one sits nearest the blue lattice point of the true secret s equals four and decodes correctly; in the second, noise of length root two pushes the target nearest the green point belonging to s equals eight, and decoding returns the wrong secret" loading="lazy" />
+        </picture>
+        <figcaption>The same lattice, two noise draws. Inside the promise radius &lambda;&#8321;/2 the target decodes to its own secret; past it, the nearest point can legitimately belong to someone else. Encryption lives on the correct side of this boundary, and its failure probability is the chance of landing on the wrong one.</figcaption>
+      </figure>
+
+      <p>Why encryption lives here: encrypting in ML-KEM means constructing a target that is deliberately close to, but not equal to, a lattice point, with the plaintext hidden in the displacement. Decryption is the BDD decode. That geometric difference from SIS, a specific noisy target and no length budget, against an unbounded target and only a length budget, is the entire reason FIPS 203 and FIPS 204 are two different scheme shapes built on the same ring. The two problems also rise and fall together in a precise sense: a short argument, run coordinate by coordinate, turns any oracle that merely <em>distinguishes</em> LWE samples from uniform noise into a full secret-recovery algorithm, provided q is prime, which both standards&rsquo; moduli, 3329 and 8380417, are. Distinguishing and recovering are the same difficulty; there is no safe halfway house where an attacker learns only that something is encrypted.</p>
+
+      <h2>The noise that makes it real, and the honest asterisk</h2>
+
+      <p>Everything above left &chi; unspecified, and the choice is more operational than mathematical. The worst-case reduction issue 6 sketched, Regev&rsquo;s 2005 result, is stated for a discrete Gaussian, a bell curve on the integers. FIPS 203 does not sample one. Its SamplePolyCBD algorithm draws from the centered binomial distribution instead: flip 2&eta; fair coins, subtract the count of one half from the other, variance exactly &eta;/2, a computation whose sequence of operations is identical whatever value comes out. A Gaussian sampler has no such easy path; the standard techniques branch or look up tables indexed by the secret value being sampled, and a 2016 cache-timing attack on the BLISS signature scheme recovered key coefficients from exactly that leak. The standard&rsquo;s designers chose a coin count over a bell curve not because the bell curve is wrong but because the coin count cannot leak by construction. The honest asterisk belongs beside the structured versions. ML-KEM actually uses Module-LWE, the same problem with the integers replaced by issue 3&rsquo;s ring and a rank k that dials between 2, 3 and 4 for the three security categories, same ring, same NTT, k times the work. The reductions for these structured variants start from worst-case problems on ideal and module lattices, a strict subset of all lattices, which is in principle a weaker guarantee than plain LWE&rsquo;s, and no published attack exploits the structure. &ldquo;No attack is known&rdquo; and &ldquo;proven as hard as the general problem&rdquo; are different claims, and only the first is available. That distinction, stated plainly, is the same one issue 6 insisted on, one level up the ladder.</p>
+
+      <p>The vocabulary is now spent and one promissory note remains, the largest in the series. Issue 5 promised a specific operation count, about 2 to the power 0.292&beta;, for the best known attack against ML-KEM-768, and issue 1 promised a way to verify the standards&rsquo; Category 1, 3 and 5 claims rather than take them on trust. Next issue keeps both promises at once, because they are the same promise: lattice reduction from LLL to BKZ, the core-SVP costing model the Kyber designers used to justify their categories to NIST, and the arithmetic that turns a lattice dimension and a noise level into the number of operations an attacker actually needs.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        Sixteen chapters, from what quantum computing actually breaks through lattices, Learning
+        With Errors and the NIST standards read clause by clause, with 196 exercises and full
+        solutions, are collected in the book <em>Maths for Post-Quantum Cryptography</em>. The
+        newsletter stands on its own, and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.com/dp/B0HFLYZQ3B/" target="_blank" rel="noopener">Maths for Post-Quantum Cryptography on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-pqc/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-pqc/06-what-hard-actually-promises.html">&larr; What hard actually promises</a>
+      <span>Issue 8 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

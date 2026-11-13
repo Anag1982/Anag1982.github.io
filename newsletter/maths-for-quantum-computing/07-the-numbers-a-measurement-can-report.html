@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The numbers a measurement can report — Amplitudes, Issue 7</title>
+  <meta name="description" content="The eigen-equation Av = λv sorts a matrix into its own private directions and the numbers attached to them. Diagonalisation rewrites the matrix as nothing but those numbers, Hermitian operators hand you real eigenvalues and orthogonal eigenvectors, and the punchline of the subject lands: the eigenvalues are the measurement results, and the eigenvectors are the states the measurement leaves behind." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-quantum-computing/07-the-numbers-a-measurement-can-report.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="The numbers a measurement can report" />
+  <meta property="og:description" content="Most vectors turn when a matrix acts on them. A special few only stretch, and the stretch factors are the only numbers a quantum measurement can ever report. Eigenvalues, eigenvectors, and diagonalisation, NumPy first as always." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-quantum-computing/07-the-numbers-a-measurement-can-report.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-quantum-computing/img/fig-07-the-private-directions.png" />
+  <meta property="article:published_time" content="2026-11-13" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "The numbers a measurement can report",
+    "datePublished": "2026-11-13",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "Amplitudes" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-quantum-computing/07-the-numbers-a-measurement-can-report.html",
+    "description": "Eigenvalues and eigenvectors in NumPy, diagonalisation as a change of basis, the spectral decomposition of Hermitian operators, and why measuring an observable returns an eigenvalue and leaves the state on the matching eigenvector."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-quantum-computing/">Amplitudes</a><span class="sep">·</span>Issue 7
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">Amplitudes · Issue 7</p>
+      <h1 class="article-title">The numbers a measurement can report</h1>
+      <p class="article-meta">
+        <time datetime="2026-11-13">13 November 2026</time><span class="sep">·</span>6 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">Issue 6 asserted that a Hermitian matrix&rsquo;s always-real eigenvalues are &ldquo;the numbers a measurement can report&rdquo; and then stopped, without saying which number goes with which state. This issue makes that exact, and it is the payoff the last four issues have been building toward. One equation, Av = &lambda;v, sorts any matrix into its own private directions and the numbers attached to them. Rewritten in those directions, the matrix becomes nothing but a list of stretches. And for the Hermitian observables of quantum mechanics, that list is the complete set of results a measurement can ever produce, with the directions as the states the measurement leaves behind.</p>
+
+      <h2>Most vectors turn; a few only stretch</h2>
+
+      <p>Take A = [[2, 1], [1, 2]] and feed it the vector (1, 0). Out comes (2, 1), pointing somewhere new: the matrix rotated it. Now feed it (1, 1). Out comes (3, 3), which is exactly 3 times what went in. Same direction, three times the length. Feed it (1, &minus;1) and out comes (1, &minus;1), untouched. Those two vectors are special for this matrix, and the relationship has a name. A nonzero vector v is an eigenvector of A when Av points along the same line as v, so that Av = &lambda;v for some number &lambda;, the eigenvalue. The matrix stretches or shrinks its eigenvectors but never turns them. For this A the eigenvectors are the two diagonals, with eigenvalues 3 and 1, and once you know them you know everything A does: any vector splits into a part along each diagonal, and A just rescales the two parts.</p>
+
+      <p>NumPy finds both at once. Note carefully how the output is organised, because it is the standard trap: the eigenvectors are the <em>columns</em> of the returned matrix, not the rows, and vecs[0] is not an eigenvector.</p>
+
+      <pre><code>import numpy as np
+Z = np.array([[1, 0], [0, -1]], dtype=float)   # the Pauli Z observable
+vals, vecs = np.linalg.eig(Z)
+print(vals.real)   # [ 1. -1.]
+print(vecs.real)   # columns are the eigenvectors
+# [[1. 0.]
+#  [0. 1.]]</code></pre>
+
+      <p>Z is diagonal, so its eigenvalues are just its diagonal entries, +1 and &minus;1, and its eigenvectors are the computational basis states |0&#10217; = (1, 0) and |1&#10217; = (0, 1). Now run the same call on Pauli X, the NOT gate from issue 4, which swaps a vector&rsquo;s two components.</p>
+
+      <pre><code>X = np.array([[0, 1], [1, 0]], dtype=float)
+vals, vecs = np.linalg.eig(X)
+print(vals.real)             # [ 1. -1.]
+print(np.round(vecs.real, 4))
+# [[ 0.7071 -0.7071]
+#  [ 0.7071  0.7071]]</code></pre>
+
+      <p>Same two eigenvalues, +1 and &minus;1, but different directions: 0.7071 is 1/&radic;2, so column 0 is |+&#10217; and column 1 is |&minus;&#10217; up to an overall sign, which is the phase freedom from issue 3 and is nothing to worry about. Two different observables share the same possible outcomes and disagree about which states produce them definitely. Hold that thought; it is about to become physics.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-quantum-computing/img/fig-07-the-private-directions-stacked.png" />
+          <img src="/newsletter/maths-for-quantum-computing/img/fig-07-the-private-directions.png" alt="Left, the matrix two one one two turns the vector one zero into two one, while its eigenvector along the main diagonal is stretched by three and its eigenvector along the anti-diagonal is left unchanged; right, the unit circle with Z's eigenvectors ket zero and ket one on the axes and X's eigenvectors ket plus and ket minus on the diagonals, each labelled with its eigenvalue plus or minus one" loading="lazy" />
+        </picture>
+        <figcaption>Left, A = [[2, 1], [1, 2]] rotates a generic vector but only stretches its two eigenvectors, by 3 and by 1. Right, Z and X share the eigenvalues +1 and &minus;1 but own different directions: measuring Z asks a state about the axes, measuring X asks it about the diagonals.</figcaption>
+      </figure>
+
+      <h2>Diagonalisation: the matrix in its own coordinates</h2>
+
+      <p>Collect the eigenvectors as the columns of a matrix V and put the eigenvalues on the diagonal of a matrix &Lambda;. Then A = V&Lambda;V&#8315;&sup1;, which is called diagonalisation, and it holds for every Hermitian operator. Read right to left as it acts on a vector: V&#8315;&sup1; rewrites the vector in the eigenbasis, &Lambda; rescales each coordinate by its eigenvalue, which is trivial because &Lambda; is diagonal, and V translates back. In the right coordinates, the hard work of any observable is a list of independent stretches. Check it on X, using np.allclose rather than ==, because floating point leaves residues near 10&#8315;&sup1;&#8310; that exact equality would reject.</p>
+
+      <pre><code>vals, V = np.linalg.eig(X)
+Lam = np.diag(vals)
+print(np.allclose(V @ Lam @ np.linalg.inv(V), X))   # True
+
+v0, v1 = vecs[:, 0], vecs[:, 1]
+print(np.round(np.dot(v0, v1).real, 12))            # 0.0 -> orthogonal
+print(round(np.linalg.norm(v0), 10))                # 1.0 -> unit length, both columns</code></pre>
+
+      <p>The last two lines verify the two guarantees Hermitian matrices carry, the ones issue 6 proved in one line each. The eigenvalues are real, never complex, which is what lets them stand for physical readings. And eigenvectors belonging to distinct eigenvalues are orthogonal, so they form an orthonormal basis, the most comfortable coordinate system issue 5 knows. Put together, a Hermitian operator is a weighted sum of projectors onto its own eigenvectors, A = &Sigma;&#8342; &lambda;&#8342; |v&#8342;&#10217;&#10216;v&#8342;|, the spectral decomposition. For Z this reads Z = (+1)|0&#10217;&#10216;0| + (&minus;1)|1&#10217;&#10216;1|, which you can multiply out by hand with issue 6&rsquo;s outer products and recover [[1, 0], [0, &minus;1]] exactly. The operator is nothing more than its eigenvalues, parked on their eigen-directions.</p>
+
+      <pre><code>ket0 = np.array([1., 0.]); ket1 = np.array([0., 1.])
+P0 = np.outer(ket0, ket0)        # |0&gt;&lt;0|
+P1 = np.outer(ket1, ket1)        # |1&gt;&lt;1|
+print(np.allclose(1*P0 + (-1)*P1, Z))   # True -> Z rebuilt from its spectrum</code></pre>
+
+      <h2>Eigenvalues are the measurement results</h2>
+
+      <p>Here is the payoff, and it is the reason this issue sits where it does. When you measure an observable represented by a Hermitian operator A, the number you read out is always one of the eigenvalues of A. Nothing else can come out. Measure Z on a qubit and you get +1 or &minus;1, its two eigenvalues, and nothing between them; the familiar relabelling as the classical bits 0 and 1 is bookkeeping on top of those raw values. Which eigenvalue you get is probabilistic, set by how much the state overlaps each eigenvector, exactly the |&#10216;&phi;|&psi;&#10217;|&sup2; rule issue 5 built.</p>
+
+      <p>The eigenvector matters as much as the eigenvalue. After the measurement returns &lambda;&#8342;, the state collapses to the matching eigenvector |v&#8342;&#10217;. Measure Z, read +1, and the qubit now <em>is</em> |0&#10217;; read &minus;1 and it is |1&#10217;. Measure X instead and the same rule sends the state to |+&#10217; or |&minus;&#10217;. The observable you choose decides which basis the state collapses into, which is why the figure above is really a picture of two different questions you can put to the same qubit. Thus the projectors of issue 6 earn their keep: the measurement selects an outcome with |v&#8342;&#10217;&#10216;v&#8342;|, the probability is &#10216;&psi;| P&#8342; |&psi;&#10217;, and the eigenvalue is the number the apparatus prints.</p>
+
+      <p>One caution for the working programmer. Eigenvectors are only defined up to scale, and in the complex case up to a global phase: v and e&#8305;&#7508;v are the same physical state. Two libraries can return the same eigenvector multiplied by different phases and both are correct, so never compare eigenvector arrays entry by entry and conclude one is wrong. Compare directions, or check that both satisfy Av = &lambda;v, which is the definition and settles it.</p>
+
+      <p>Everything so far lives on one qubit, a vector of two amplitudes. Real quantum computers hold many qubits at once, and their combined state does not live in the sum of the individual spaces but in their product. Next issue builds the tool that does the combining, the tensor product: why |0&#10217; and |1&#10217; glue into a four-amplitude |01&#10217;, how a gate acts on one qubit of a register, and the 2&#8319; growth that is simultaneously the resource quantum computing runs on and the reason your laptop cannot simulate fifty qubits.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        The full course, from complex numbers to the Deutsch-Jozsa algorithm, with exercises and
+        solutions and a runnable notebook for every chapter, is the book <em>Maths for Quantum
+        Computing</em>. The newsletter stands on its own, and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.co.uk/dp/B0H7XVWYXN" target="_blank" rel="noopener">Maths for Quantum Computing on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-quantum-computing/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-quantum-computing/06-the-three-families-that-run-everything.html">&larr; The three families that run everything</a>
+      <span>Issue 8 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -67,6 +67,14 @@
           "date": "2026-10-30",
           "readingTime": "6 min",
           "summary": "How fast, at exactly this instant? Shrink the window and the ratio settles on one number: the derivative, the slope of the tangent. The five rules that cover nearly every model, the zero-derivative points where functions turn, and the gradient, the vector of partial slopes that points straight uphill on the error surface and whose reverse is the single most-travelled direction in machine learning."
+        },
+        {
+          "number": 8,
+          "title": "Two passes, a million slopes",
+          "slug": "08-two-passes-a-million-slopes",
+          "date": "2026-11-13",
+          "readingTime": "7 min",
+          "summary": "The numerical gradient recipe costs two million evaluations for a million parameters, and the chain rule is the escape: linked rates multiply, a calculation is a graph, and one backward sweep delivers every partial derivative in roughly the time of two forward passes. Backpropagation built by hand on a small network, then checked against the slow recipe it replaces, to ten decimal places."
         }
       ]
     },
@@ -137,6 +145,14 @@
           "date": "2026-10-30",
           "readingTime": "4 min",
           "summary": "The embedding index at the heart of every retrieval system has quietly made one of the oldest decisions in distributed systems on your behalf, and it decided correctly. Retrieval was never exact, a twenty-minute-stale answer set is indistinguishable from a fresh one, and the whole index can be rebuilt from sources plus a model version. Stale is survivable; unavailable is not: give it a freshness SLO, not a consistency pretence."
+        },
+        {
+          "number": 8,
+          "title": "94% in training, 71% in production",
+          "slug": "08-94-in-training-71-in-production",
+          "date": "2026-11-13",
+          "readingTime": "4 min",
+          "summary": "A model ships at ninety-four percent and is at seventy-one three weeks later, byte-identical, with every dashboard green. Training-serving skew is two implementations of one feature definition diverging in the third decimal place, and the fixes are distributed-systems fixes: one code path, asserted sameness, versioned behaviour, and a quality SLO wired to a pager."
         }
       ]
     },
@@ -199,6 +215,14 @@
           "date": "2026-10-30",
           "readingTime": "6 min",
           "summary": "Quantum computing runs on three families of matrices. Hermitian matrices, equal to their own dagger, whose always-real eigenvalues are the numbers a measurement can report; unitary matrices, the length-preservers every legal gate must belong to, reversibility included; and projectors, with P² = P, which cast a state's shadow onto an outcome and whose squared shadow is its probability. Each family has a one-line NumPy test, and the Hadamard gate belongs to all of them at once."
+        },
+        {
+          "number": 7,
+          "title": "The numbers a measurement can report",
+          "slug": "07-the-numbers-a-measurement-can-report",
+          "date": "2026-11-13",
+          "readingTime": "6 min",
+          "summary": "The eigen-equation Av = λv sorts a matrix into its own private directions and the numbers attached to them, and diagonalisation rewrites it as nothing but those numbers. For the Hermitian observables of quantum mechanics the punchline lands: the eigenvalues are the measurement results, the eigenvectors are the states the measurement leaves behind, and the observable you choose decides which basis the state collapses into."
         }
       ]
     },
@@ -261,6 +285,14 @@
           "date": "2026-10-30",
           "readingTime": "6 min",
           "summary": "A drug with a six-hour half-life is taken four times a day, and that is arithmetic rather than habit. One exponential curve sets the dosing sawtooth, hides a tumour for thirty doublings, and then hands probability the decisive move: resistance to each of two independent drugs at one in a million makes resistance to both one in a million million, which is why the deadliest diseases are treated with combinations, and why a 1960s trial called reckless became the cure for childhood leukemia."
+        },
+        {
+          "number": 7,
+          "title": "The picture solved overnight",
+          "slug": "07-the-picture-solved-overnight",
+          "date": "2026-11-13",
+          "readingTime": "7 min",
+          "summary": "On 1 October 1971 a computer worked overnight and produced the first clinical CT image: the inside of a living skull, made not by new physics but by solving thousands of simultaneous equations, one per X-ray. The logarithm that turns attenuation into sums, a hidden grid reconstructed by hand, and Godfrey Hounsfield, the engineer who never went to university."
         }
       ]
     },
@@ -323,6 +355,14 @@
           "date": "2026-10-30",
           "readingTime": "7 min",
           "summary": "Two thirds of a dense transformer's non-embedding parameters sit in the block every explainer skips. Read as a sum over units, the feed-forward network is a key-value memory with 14336 fixed entries; gating, filed by the field under activation functions, is actually a degree-2 interaction that changes what the layer can compute; and the width 14336 itself decodes as four decisions, times 4, times two thirds, times 1.3, rounded to a multiple of 1024, the last factor worth 19.2 percent of the model."
+        },
+        {
+          "number": 7,
+          "title": "The backward pass, unskipped",
+          "slug": "07-the-backward-pass-unskipped",
+          "date": "2026-11-13",
+          "readingTime": "8 min",
+          "summary": "Backpropagation through one transformer block with nothing deferred: the two matrix products every layer saves its inputs for, the softmax backward that avoids a Jacobian exactly s times too expensive, the attention transpose no shape check can catch, and the rule that a tensor read k times receives k gradient contributions, added, never averaged. Then the stack: 2 to the L terms, one unattenuated, and why deep transformers explode rather than vanish."
         }
       ]
     },
@@ -385,6 +425,14 @@
           "date": "2026-10-30",
           "readingTime": "8 min",
           "summary": "The shortest vector problem, the closest vector problem, and the approximation factor that changes everything: NP-hardness is proven only near exact answers, provably unlikely past √n, and the NIST standards live in the polynomial gap between, unbroken for forty years but unproven. Plus the reduction that makes random keys trustworthy, what it buys, what it does not, and the half-of-lambda-one uniqueness radius that decryption will later spend."
+        },
+        {
+          "number": 7,
+          "title": "How short, and how close",
+          "slug": "07-how-short-and-how-close",
+          "date": "2026-11-13",
+          "readingTime": "8 min",
+          "summary": "The standards never write the letters SIS or LWE, yet every security claim rests on them. Short Integer Solution is exact SVP on a random q-ary lattice, which is why signatures mean constructing a short vector; Learning With Errors is exact BDD on the other family, a noisy linear system hiding a secret, which is why encryption means constructing a close target. One toy lattice shows decoding succeed inside λ₁/2 and quietly return the wrong secret past it."
         }
       ]
     }

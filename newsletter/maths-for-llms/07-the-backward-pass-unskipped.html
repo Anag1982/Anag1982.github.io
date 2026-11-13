@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The backward pass, unskipped — Attention, Derived, Issue 7</title>
+  <meta name="description" content="Backpropagation through one transformer block with nothing deferred: the two matrix products every layer must save its inputs for, the softmax backward that avoids a Jacobian a factor of s too large, the transpose in the attention gradient that no shape check can catch, and the rule that a tensor read k times receives k gradient contributions, added, never averaged." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-llms/07-the-backward-pass-unskipped.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="The backward pass, unskipped" />
+  <meta property="og:description" content="Almost every treatment derives two pieces of the transformer's backward pass and writes 'and similarly for the rest'. The piece skipped is usually the one with the transpose you would have got wrong. One block, end to end, every gradient checked against finite differences." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-llms/07-the-backward-pass-unskipped.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-llms/img/fig-07-the-price-of-the-jacobian.png" />
+  <meta property="article:published_time" content="2026-11-13" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "The backward pass, unskipped",
+    "datePublished": "2026-11-13",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "Attention, Derived" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-llms/07-the-backward-pass-unskipped.html",
+    "description": "Backpropagation through a pre-norm transformer block: the linear-layer rule, the softmax backward without the Jacobian, the attention transposes, gradients that add at every reuse, and why deep residual stacks explode rather than vanish."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-llms/">Attention, Derived</a><span class="sep">·</span>Issue 7
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">Attention, Derived · Issue 7</p>
+      <h1 class="article-title">The backward pass, unskipped</h1>
+      <p class="article-meta">
+        <time datetime="2026-11-13">13 November 2026</time><span class="sep">·</span>8 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">PyTorch already computes these gradients, and they are almost certainly correct. So why differentiate a transformer block by hand even once? Because three jobs need the intermediate quantities and not just the answer: knowing which saved tensor actually fills the accelerator during training, knowing where low-precision arithmetic silently destroys gradient information, and checking a fused kernel you did not write. There is a fourth reason, which is that the derivation is not hard. It is long, and the length is the whole difficulty. Almost every treatment does two of the pieces and writes <em>and similarly for the rest</em>, and the piece it skips is usually the one with the transpose you would have got wrong. This issue runs one pre-norm block backwards, end to end, and never leaves that example.</p>
+
+      <h2>Two products, and the inputs they hold hostage</h2>
+
+      <p>One convention first, because every transpose below is decided by it: tokens are rows, so a sequence of s tokens at width d is a matrix X of shape s &times; d and a weight acts on the right, Y = XW. Write A&#773; for &part;L/&part;A, a tensor with exactly A&rsquo;s shape. Then the whole chapter rests on one rule, derived back in issue 1 and reused here relentlessly. For Y = AW, the two gradients are W&#773; = A&#7488;Y&#773; and A&#773; = Y&#773;W&#7488;, and both are forced: W&#773; must have W&rsquo;s shape, and A&#7488;Y&#773; is the only product of the available factors that does.</p>
+
+      <p>Read those two formulas as a storage contract and they explain a number that puzzles everyone&rsquo;s first training run. To compute W&#773; = A&#7488;Y&#773;, the backward pass must still possess A, the layer&rsquo;s <em>input</em> from the forward pass. Every linear layer in the block therefore saves its input, and the sum of those saved tensors, not the weights, is what fills accelerator memory during training. For the reference model this series has measured since issue 1, one block&rsquo;s saved tensors at a context of 8,192 tokens come to 5.44 GB, and a single entry dominates: the s &times; s matrix of attention probabilities is 4.3 GB of it, 79 percent of the block, the only tensor that grows as s&sup2;. Recompute it inside the backward pass instead of storing it, which is what a fused attention kernel does, and the block falls to 1.14 GB. That decision cannot be reasoned about without knowing which tensors the backward pass reads, which is precisely why the derivation earns its keep.</p>
+
+      <h2>The softmax backward, without the matrix</h2>
+
+      <p>The second atom is the softmax, and it is the one place the naive route is not merely inelegant but unaffordable. Issue 3 derived its Jacobian: for p = softmax(z) over one row, J = diag(p) &minus; pp&#7488;. The chain rule then asks for J&#7488;g, with g the upstream gradient, and because J is symmetric the transpose costs nothing. Expand one component and factor, and the s &times; s matrix disappears entirely:</p>
+
+      <pre><code>z_bar = p * (g - p @ g)          # one row
+# all rows of an attention matrix at once:
+Z_bar = P * (G - (P * G).sum(axis=1, keepdims=True))</code></pre>
+
+      <p>Two elementwise products and a row reduction. Count what was avoided. Building J explicitly for every row costs arithmetic of order s&sup3; and holds an s &times; s matrix; the factored form costs order s&sup2; and one length-s vector. Both ratios are exactly s, so at s = 8,192 the explicit route is 8,192 times more expensive twice over: 2.2 TFLOP against 268 MFLOP, and 268 MB of working memory against 33 kB. The saving grows with the context you are trying to serve, which is why no production kernel has ever formed the Jacobian. One structural fact falls out for free: adding a constant to every entry of g changes nothing, because p sums to 1 and the two shifts cancel. The softmax gradient sees only contrast, the backward image of the forward fact from issue 3 that logits are defined only up to a per-row constant.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-llms/img/fig-07-the-price-of-the-jacobian-stacked.png" />
+          <img src="/newsletter/maths-for-llms/img/fig-07-the-price-of-the-jacobian.png" alt="Two log-log panels against sequence length from 512 to 8192: arithmetic in FLOP, where the explicit Jacobian line of four s cubed reaches 2.2 teraflop at 8k while the two-product form of four s squared reaches 268 megaflop, and working memory in bytes, where the explicit s by s matrix reaches 268 megabytes while the length-s vector reaches 33 kilobytes" loading="lazy" />
+        </picture>
+        <figcaption>The price of forming the softmax Jacobian, in exact operation counts rather than timings. Both gaps are exactly a factor of s, so the saving grows with the context length rather than staying a constant.</figcaption>
+      </figure>
+
+      <h2>Attention backwards, including the transpose everyone skips</h2>
+
+      <p>Fix one head: S = QK&#7488;/&radic;d&#8341; plus the causal mask, P = softmax(S), O = PV. The output O = PV is a matrix product, linear in each argument, so the linear-layer rule applies twice and gives V&#773; = P&#7488;O&#773; and P&#773; = O&#773;V&#7488; with no new work. P to S is the softmax backward above. Then the scores. Differentiating S through the product QK&#7488; gives</p>
+
+      <pre><code>Q_bar = S_bar @ K / np.sqrt(dh)
+K_bar = S_bar.T @ Q / np.sqrt(dh)    # the transpose is not decoration</code></pre>
+
+      <p>That transpose is the sentence this issue exists for. Causal masking makes S non-symmetric, so S&#773; and its transpose differ, and swapping the two expressions produces a gradient that is wrong in a way no shape check can see: both products have shape s &times; d&#8341;. The only defence is the one issue 1 installed as a habit, the finite-difference check. Nudge one entry of K, rerun the forward pass, difference the loss, and compare: on a toy head the analytic K&#773; agrees with the numerical estimate to about 10&#8315;&sup1;&#8304;, while the swapped version misses by a relative error around 2. Same shapes, garbage values, caught in five lines.</p>
+
+      <p>One more rule assembles the block, and it governs everything: a tensor read k times in the forward pass receives k gradient contributions, added. The normalised stream feeds Q, K and V, so it collects three terms. Each residual addition means its input was read twice, once directly and once through the sublayer, so the gradient splits and rejoins as a sum. And in grouped-query attention, where one key-value head serves four query heads, the broadcast forward becomes a sum backward over all four, not an average. Replace that sum with a mean, and on the reference configuration the key and value weight gradients come out wrong by roughly 72 percent in relative norm while every shape assertion passes; worse, Adam&rsquo;s normalisation rescales the shrunken gradient back to a plausible step size, so the run trains, is merely worse than it should be, and nothing in the logs says why. It is the commonest bug in hand-written grouped-query kernels. The gated activation contributes its own trap on the way down: issue 6 flagged the interval where the gate&rsquo;s slope goes negative, and in the backward pass that slope multiplies the gate branch directly, SiLU&prime;(g) dropping to &minus;0.0998 at its worst near g = &minus;2.4, so a gradient can legitimately flip sign passing through a layer. That is a feature of the derivative, not a bug in your code, and a finite-difference check is how you tell the two apart.</p>
+
+      <h2>Through the whole stack: explosion, not vanishing</h2>
+
+      <p>Stack L blocks and the chain rule over the stack is a product of L factors of the form (I + J&#8343;), one per block, the identity carried by the residual path and J&#8343; the sublayer Jacobian. Folklore says the residual connection lets the gradient &ldquo;flow back unchanged.&rdquo; Expand the product and the folklore is a quarter true: of its 2<sup>L</sup> terms exactly one, the identity, is unattenuated, and every other term is damped, amplified or rotated like anything else. What the residual buys is a guarantee that the sum contains one undamped term. The rest of the expansion is bounded by (1 + &delta;)<sup>L</sup> &minus; 1 when every &#8214;J&#8343;&#8214; stays below &delta;, and that bound is tame only when &delta; shrinks like 1/L: at &delta; = 1/32 over 32 blocks it is 1.68, while &delta; = 0.1 already gives 20. The failure mode of a deep pre-norm transformer is therefore exploding gradients, not vanishing ones, which is why training recipes carry gradient clipping and why the two residual projections are initialised scaled by 1/&radic;(2L), a factor that pulls the measured bottom-of-stack amplification from 12.5&times; down to 1.33&times; at initialisation. Pre-norm earns its dominance here: its identity path runs clean from input to output, while post-norm puts a normalisation Jacobian in front of the identity term too, and amplifies roughly three times faster.</p>
+
+      <p>The forward pass was five issues; the backward pass is one, because it is the same mathematics read right to left with the inputs held hostage. What neither direction has yet touched is the number both are chasing. Next issue is the objective itself: your run prints loss: 2.03 and somebody asks whether that is good. Answering honestly needs what the number is the likelihood of, what units it is in, nats against bits against perplexity, what it would be under a different tokenizer, and whether cross-tokenizer comparisons mean anything at all. The loss turns out to be maximum likelihood wearing a logarithm, and the unit conversions are worth fixing once, forever.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        Sixteen chapters, from the toolkit to scaling laws, quantisation and interpretability, each
+        one question answered by a full derivation with the arithmetic checked by continuous
+        integration, are collected in the book <em>Maths for LLMs</em>. The newsletter stands on
+        its own, and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.com/dp/B0HFF1RKFW" target="_blank" rel="noopener">Maths for LLMs on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-llms/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-llms/06-where-14336-comes-from.html">&larr; Where 14336 comes from</a>
+      <span>Issue 8 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

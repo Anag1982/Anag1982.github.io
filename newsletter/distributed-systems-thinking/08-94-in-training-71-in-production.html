@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>94% in training, 71% in production — The Expensive Answers, Issue 8</title>
+  <meta name="description" content="A model ships with an evaluation score of ninety-four percent and is at seventy-one three weeks later, with every dashboard green. The failure has a name, training-serving skew, and it is a distributed-systems failure: two computations of the truth, never checked for agreement. The fixes are distributed-systems fixes." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/distributed-systems-thinking/08-94-in-training-71-in-production.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="94% in training, 71% in production" />
+  <meta property="og:description" content="The model didn't fail. The pipeline lied about being the same pipeline twice. Training-serving skew read as the oldest problem in distributed systems, and the four fixes that follow from reading it that way." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/distributed-systems-thinking/08-94-in-training-71-in-production.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/distributed-systems-thinking/img/fig-08-the-quiet-divergence.png" />
+  <meta property="article:published_time" content="2026-11-13" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "94% in training, 71% in production",
+    "datePublished": "2026-11-13",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "The Expensive Answers" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/distributed-systems-thinking/08-94-in-training-71-in-production.html",
+    "description": "Training-serving skew as a consistency problem: two implementations of one feature definition, diverging in the third decimal place, and the distributed-systems fixes that close the gap."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/distributed-systems-thinking/">The Expensive Answers</a><span class="sep">·</span>Issue 8
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">The Expensive Answers · Issue 8</p>
+      <h1 class="article-title">94% in training, 71% in production</h1>
+      <p class="article-meta">
+        <time datetime="2026-11-13">13 November 2026</time><span class="sep">·</span>4 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">A model ships with an evaluation score of ninety-four percent. Three weeks into production, its real accuracy is seventy-one. Nothing errored. No deploy failed. The model is byte-identical to the one that scored ninety-four. What happened?</p>
+
+      <p>In most post-mortems of this shape, the model did not fail. The data pipeline lied about being the same pipeline twice.</p>
+
+      <h2>The anatomy of the lie</h2>
+
+      <p>The failure has a name, training-serving skew, and a simple anatomy. Models consume features: computed values derived from raw data. During training, features are computed by one code path, usually batch jobs over historical data, written by one team at one time. During serving, the same features are computed by another path, a low-latency service, often reimplemented, sometimes in another language, usually later, by someone else. Two implementations of the same definition. They agree on the whiteboard. They diverge in the third decimal place, in null handling, in time-zone assumptions, in what &ldquo;average of the last 30 days&rdquo; means at 00:05 on the first of the month.</p>
+
+      <p>The model, trained on one dialect, is examined in another. Each answer is plausible; the aggregate quietly rots. And because the outputs are still well-formed, still confident, still fast, every infrastructure signal stays green. This is the general shape of the AI era&rsquo;s worst failures: not crashes but distribution shifts, invisible to every tool built for the crash era.</p>
+
+      <figure>
+        <img src="/newsletter/distributed-systems-thinking/img/fig-08-the-quiet-divergence.png" alt="A chart of twenty-one days since launch: answer quality measured against a golden set decays from ninety-four percent to seventy-one while the infrastructure signals line of uptime, latency and error rate holds steady near one hundred, annotated that every dashboard stayed green" loading="lazy" />
+        <figcaption>The shape of the failure: quality decays for three weeks while every signal built for the crash era holds steady. The gap existed because quality had no chart of its own.</figcaption>
+      </figure>
+
+      <h2>A consistency problem, and its known fixes</h2>
+
+      <p>I teach this as a consistency problem, because that is what it is. Distributed systems people have spent decades on the question &ldquo;two computations of the truth: how do you know they agree?&rdquo; and the answers transfer directly. First, don&rsquo;t have two computations: one feature definition, one code path, exercised by both training and serving, which is the entire reason feature stores exist (they are caches with careers, but the career matters). Second, where two paths are unavoidable, assert the sameness: continuously compare a sample of served features against batch-recomputed ones, and alarm on divergence, exactly as you would alarm on replica drift in a database. Third, version everything that shapes behaviour, model, features, prompts if you have them, evaluation set, as one unit, so that when the numbers move you can ask &ldquo;what changed&rdquo; and get an answer from a version log instead of a fortnight of archaeology.</p>
+
+      <h2>Give quality a pager</h2>
+
+      <p>And the deeper practice: give quality itself the treatment you give latency. An SLO, a nightly measurement against a curated golden set, and a budget that draws down visibly when answers degrade. The three-week detection gap in my opening story existed because quality had no owner, no chart, and no alarm; it was everyone&rsquo;s concern and nobody&rsquo;s signal. The fix was not cleverness. It was the decision that &ldquo;are we still right&rdquo; is a metric, manufactured nightly, wired to a pager like any other.</p>
+
+      <p>Ninety-four to seventy-one is not a modelling story. It is a distributed-systems story, the oldest one, two nodes disagreeing about the truth, wearing a lab coat.</p>
+
+      <p>A question worth putting to your own team this week: does your serving path recompute any feature your training path also computes, and when did anyone last check the two agree? Next issue stays in production but follows the money. A team pays 3,800 euro in a single afternoon to ask the same questions louder, because their LLM vendor had a brownout, not an outage, and their retry policy was written for a world where a retry costs milliseconds rather than cents. The classical resilience toolkit, timeouts, circuit breakers, bulkheads, assumes things a language-model dependency quietly denies, and the issue walks through the three amendments: latency must count as failure, retries need a budget in money, and an open breaker needs a designed ladder of degraded answers, not an error page.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        Fourteen chapters on the same argument, built around one production RAG platform and
+        finishing on the 5G and 6G edge. The newsletter stands on its own, and you never need the
+        book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.com/dp/B0HDG88RCB" target="_blank" rel="noopener">Distributed Systems Thinking on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/distributed-systems-thinking/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/distributed-systems-thinking/07-why-vector-databases-choose-availability.html">&larr; Why vector databases choose availability</a>
+      <span>Issue 9 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
