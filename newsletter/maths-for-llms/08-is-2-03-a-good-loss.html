@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Is 2.03 a good loss? — Attention, Derived, Issue 8</title>
+  <meta name="description" content="Your run prints loss: 2.03 and somebody asks whether that is good. Answering honestly needs what the number is the likelihood of, what units it is in, nats against bits against perplexity against bits per byte, what it would be under a different tokenizer, and what the next tenth of a nat would cost. The objective, derived from maximum likelihood, with every conversion fixed once." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-llms/08-is-2-03-a-good-loss.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Is 2.03 a good loss?" />
+  <meta property="og:description" content="The training loss is maximum likelihood wearing a logarithm. One number in four coordinate systems, the tokenizer trap that moves perplexity 34% at identical quality, and the arithmetic that prices the next tenth of a nat at six times the data." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-llms/08-is-2-03-a-good-loss.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-llms/img/fig-08-one-number-four-coordinates.png" />
+  <meta property="article:published_time" content="2026-12-11" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Is 2.03 a good loss?",
+    "datePublished": "2026-12-11",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "Attention, Derived" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-llms/08-is-2-03-a-good-loss.html",
+    "description": "The language-model objective derived from maximum likelihood, the nats-bits-perplexity-bits-per-byte conversions, the tokenizer trap, and the cost of the next tenth of a nat."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-llms/">Attention, Derived</a><span class="sep">·</span>Issue 8
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">Attention, Derived · Issue 8</p>
+      <h1 class="article-title">Is 2.03 a good loss?</h1>
+      <p class="article-meta">
+        <time datetime="2026-12-11">11 December 2026</time><span class="sep">·</span>7 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">Your run prints <code>loss: 2.03</code> and somebody asks whether that is good. Answering honestly needs four things the number does not carry: what it is the likelihood of, what units it is in, what it would read under a different tokenizer, and what the next tenth would cost. Seven issues built the machine that produces this number; this issue is about the number itself, and it turns out to be maximum likelihood wearing a logarithm, with unit conversions worth fixing once, forever.</p>
+
+      <h2>Maximum likelihood wearing a logarithm</h2>
+
+      <p>Start from first principles, with no transformer in sight. You have a corpus and a model with parameters &theta;, and the most defensible thing to ask of the model is that it make the corpus probable. The chain rule of probability factorises the joint probability of a sequence exactly, with no assumption, into a product of next-token conditionals: p(x&#8321;&hellip;x<sub>T</sub>) = &prod;<sub>t</sub> p(x<sub>t</sub> | x<sub>&lt;t</sub>), each token predicted from everything before it. Maximising that product is the whole objective, and three cosmetic moves turn it into the number in your log. Take logarithms, because a product of thousands of probabilities underflows while a sum of their logs does not, and because the logarithm is increasing, the maximiser does not move. Negate, turning maximisation into the minimisation your optimizer expects. Divide by the token count, so corpora of different sizes are comparable, which is why every training log in the field reports a loss per token.</p>
+
+      <p>What remains is the average of &minus;log p(next token), and that is cross-entropy against the data. Maximum likelihood, minimum cross-entropy and minimum negative log-likelihood are three names for one problem, not three objectives that happen to agree. One decomposition explains everything downstream: cross-entropy splits as H(data) + KL(data &#8214; model). The first term is a property of language alone, untouched by any amount of training; only the KL term, how far your model&rsquo;s distribution sits from the data&rsquo;s, can be driven down. So the loss has a floor well above zero, because language is genuinely uncertain, and a loss of zero would not be a triumph but an error. The transformer&rsquo;s only contribution to any of this is economic: a causal mask makes the map from inputs to outputs lower-triangular in the position index, so all the conditionals of a sequence come out of one parallel forward pass. The mask removes a dependency, not a computation; the future tokens sit in the same tensor, and training is one pass where generation is one pass per token. That is why pretraining is affordable at all, and the belief that masking makes training sequential is the field&rsquo;s most durable misreading of its own objective.</p>
+
+      <h2>One number, four coordinate systems</h2>
+
+      <p>Now the units. The 2.03 is in nats per token, because the logarithm was natural. The field writes the same measurement four ways, and the conversions are one line each:</p>
+
+      <pre><code>import numpy as np
+ce = 2.03                              # nats per token
+print(round(ce / np.log(2), 3))        # 2.929  bits per token
+print(round(np.exp(ce), 3))            # 7.614  perplexity
+print(round(ce / np.log(2) / 3.8, 3))  # 0.771  bits per byte, at 3.8 bytes/token
+print(round(np.log(128256), 3))        # 11.762 nats: the know-nothing baseline</code></pre>
+
+      <p>Perplexity is the friendliest reading: the size of the uniform distribution that would be equally hard to predict from, an effective branching factor. A perplexity of 7.614 says the model is as uncertain, on average, as someone choosing among between seven and eight options. The anchors: a model that has learned nothing assigns 1/V to everything and scores ln V, which at a 128,256-token vocabulary is 11.762 nats and perplexity 128,256; a model that is always certain and right scores zero and perplexity 1. Note what this means for reading papers: perplexity is exp of cross-entropy, a strictly increasing function, so two models can never disagree between the two columns. A leaderboard where model A wins on cross-entropy and model B on perplexity is reporting two different measurement protocols, not two findings.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-llms/img/fig-08-one-number-four-coordinates-stacked.png" />
+          <img src="/newsletter/maths-for-llms/img/fig-08-one-number-four-coordinates.png" alt="Left, four aligned horizontal scales for nats per token, bits per token, perplexity on a log scale, and bits per byte, with one vertical line at the position of 2.03 nats crossing all four and labelled 2.03, 2.929, 7.614 and 0.771, and a dashed marker at 11.76 nats labelled as the know-nothing baseline; right, paired bars for three tokenizers averaging 3.53, 3.80 and 4.08 bytes per token: their perplexities 6.59, 7.61 and 8.84 spread by 34 percent while their bits per byte are identical at 0.771" loading="lazy" />
+        </picture>
+        <figcaption>Left, one measurement in four coordinate systems: a single vertical position reads as 2.03 nats, 2.929 bits, perplexity 7.614 and 0.771 bits per byte, with the know-nothing baseline ln V marked. Right, the same model quality under three real tokenizers: perplexity spans 34 percent while bits per byte does not move, which is why it is the number to compare across papers.</figcaption>
+      </figure>
+
+      <p>Only one of the four coordinates survives a change of tokenizer, and it is the one nobody puts in the abstract. Nats, bits and perplexity are all per token, so they inherit whatever the tokenizer decided a token is. A tokenizer that packs more text into each token is asked a harder question less often, and reports a higher perplexity for identical quality. Three real tokenizers over the same held-out text average 3.53, 3.80 and 4.08 bytes per token, and a model of fixed quality, 0.771 bits per byte, reports perplexities of 6.59, 7.61 and 8.84 under them: a 34 percent spread that says nothing about any model. Dividing by bytes removes the tokenizer from the units entirely, which is the whole case for bits per byte: cross-entropy in bits, divided by the mean bytes per token of the evaluation corpus. The symptom of skipping this is a twelve percent perplexity win that evaporates the moment the baseline is re-tokenized.</p>
+
+      <h2>What the next tenth of a nat costs</h2>
+
+      <p>Finally, the question underneath &ldquo;is it good&rdquo;: how expensive is better? The scaling fits from the literature write the loss as an irreducible floor plus two shrinking terms, L = L<sub>&infin;</sub> + A&thinsp;N<sup>&minus;0.348</sup> + B&thinsp;D<sup>&minus;0.366</sup>, parameters N and data D each buying their own slice. Our running seven-billion-parameter configuration at fifteen trillion training tokens lands almost exactly on the printed number: a floor of 1.82 nats, a parameter term of 0.181, a data term of 0.031, total 2.032. Read those three numbers again, because they answer the question brutally. Of the 0.21 nats of reducible loss, only 0.031 belongs to data at this model size; send the token count to infinity and the loss floors at 2.001. A tenth of a nat cannot be bought with data at any price at fixed N. And even the fiction that treats all reducible loss as data-reducible prices the step 2.03 &rarr; 1.93 at 5.85 times the tokens, 88 trillion, where the previous tenth had cost 3.03 times. The exponent doing the damage is 1/0.366 &asymp; 2.7: every further tenth costs several times the last, which is the strongest single argument that the same compute buys more when spent on parameters or on inference-time search than on more tokens. &ldquo;We could just train for longer&rdquo; is not a strategy; it is a budget, and now you can price it.</p>
+
+      <pre><code>Linf, A, alpha, B, beta = 1.82, 482.0, 0.348, 2085.4, 0.366
+N, D = 6.98e9, 15e12
+print(round(Linf + A*N**-alpha + B*D**-beta, 4))   # 2.0323 nats
+print(round(Linf + A*N**-alpha, 4))                # 2.0009: the floor at fixed N
+mult = (0.21 / 0.11) ** (1/beta)                   # price of 2.03 -> 1.93 in data
+print(round(mult, 2), round(15 * mult, 1))         # 5.85 x -> 87.8 T tokens</code></pre>
+
+      <p>So: is 2.03 good? For this shape, at this data budget, it is almost exactly what the published scaling laws predict, sitting 17 percent of the way from perfect prediction to knowing nothing, and the honest answer to &ldquo;can we do better&rdquo; is &ldquo;yes, and here is the invoice.&rdquo; The loss is now derived, converted and priced. What this issue took on faith is the machinery that drives it down: next issue is the optimizer itself, where two identical training runs differ only in a line reading <code>weight_decay=0.1</code> and end up as measurably different models, and AdamW&rsquo;s every constant, the betas, the epsilon, the decay, gets derived rather than copied from a config file.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        Sixteen chapters, from the toolkit to scaling laws, quantisation and interpretability, each
+        one question answered by a full derivation with the arithmetic checked by continuous
+        integration, are collected in the book <em>Maths for LLMs</em>. The newsletter stands on its
+        own, and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.com/dp/B0HFF1RKFW" target="_blank" rel="noopener">Maths for LLMs on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-llms/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-llms/07-the-backward-pass-unskipped.html">&larr; The backward pass, unskipped</a>
+      <span>Issue 9 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your circuit breaker is wrong for LLMs — The Expensive Answers, Issue 9</title>
+  <meta name="description" content="A team pays 3,800 euro in one afternoon to ask the same questions louder, because their retry policy was written for a world where a retry costs milliseconds rather than cents. Three amendments to the classical resilience toolkit for language-model dependencies: latency must count as failure, retries need a budget in money, and an open breaker needs a designed ladder of degraded answers." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/distributed-systems-thinking/09-your-circuit-breaker-is-wrong-for-llms.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Your circuit breaker is wrong for LLMs" />
+  <meta property="og:description" content="3,800 euro in one afternoon, zero answers in the final hour: what an unhardened retry loop does when an LLM vendor has a brownout, and the three amendments that stop it." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/distributed-systems-thinking/09-your-circuit-breaker-is-wrong-for-llms.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/distributed-systems-thinking/img/fig-09-the-brownout-bill.png" />
+  <meta property="article:published_time" content="2026-12-11" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Your circuit breaker is wrong for LLMs",
+    "datePublished": "2026-12-11",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "The Expensive Answers" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/distributed-systems-thinking/09-your-circuit-breaker-is-wrong-for-llms.html",
+    "description": "Timeouts, retries, circuit breakers and bulkheads assume things a language-model dependency quietly denies. Three amendments, from the sharp end, and the rehearsal habit that makes the numbers real."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/distributed-systems-thinking/">The Expensive Answers</a><span class="sep">·</span>Issue 9
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">The Expensive Answers · Issue 9</p>
+      <h1 class="article-title">Your circuit breaker is wrong for LLMs</h1>
+      <p class="article-meta">
+        <time datetime="2026-12-11">11 December 2026</time><span class="sep">·</span>4 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">A team I write about once paid 3,800 euro in a single afternoon to ask the same questions louder. Their LLM vendor had a brownout, not down, just slow and flaky, and one unhardened code path retried every failure three times, immediately, holding threads for full timeouts while the meter ran. Three hours and forty minutes; in the final hour, the number of answers delivered was zero and the spend was not.</p>
+
+      <p>The classical toolkit exists for exactly this: timeouts, budgeted retries, circuit breakers, bulkheads. But the standard configurations of that toolkit assume things a language-model dependency quietly denies, and the gaps are where the money goes. Three amendments, from the sharp end.</p>
+
+      <h2>Latency must count as failure</h2>
+
+      <p>A stock circuit breaker trips on errors. An LLM&rsquo;s worst common state produces few errors: it just gets slow, eight seconds to first token instead of one, technically up and practically useless, and a breaker watching error codes will happily let every caller drown. Configure the breaker so that calls slower than the recent 95th-percentile envelope score against the trip threshold, per route, because &ldquo;slow&rdquo; for a one-line answer and &ldquo;slow&rdquo; for a summarisation are different numbers. A dependency that is up but useless should read as down.</p>
+
+      <h2>A retry policy is a purchase order</h2>
+
+      <p>Retries need a budget in money, beyond any count of attempts. &ldquo;Retry three times with backoff&rdquo; was written for dependencies where a retry costs milliseconds. Against a metered API, a retry policy is a purchase order, and an uncapped one is how brownouts become invoices. Cap retries as a fraction of traffic: when more than one call in ten is a retry, stop retrying and let the breaker speak. Honour the vendor&rsquo;s Retry-After header as the contract it is, never retry the 400s that cannot succeed twice, and attach an idempotency key so a timeout-then-retry cannot bill two answers for one question.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/distributed-systems-thinking/img/fig-09-the-brownout-bill-stacked.png" />
+          <img src="/newsletter/distributed-systems-thinking/img/fig-09-the-brownout-bill.png" alt="Left, cumulative spend in euro over the three-hour-forty-minute brownout: the unhardened retry loop climbs to 3,800 euro while the rehearsed configuration's line stops at 11 euro after its breaker opens in the first minute; right, answers delivered per ten minutes: the unhardened path decays to zero in the final hour while the degradation ladder keeps serving labelled reduced-depth and cached answers throughout" loading="lazy" />
+        </picture>
+        <figcaption>The same brownout, replayed against two configurations. Left, the bill: the unhardened retry loop spends 3,800 euro, most of it after useful work has stopped; the rehearsed config&rsquo;s breaker opens in forty seconds and the bill stops at eleven. Right, what users got: the unhardened path delivers nothing in the final hour, while the ladder keeps serving labelled degraded answers.</figcaption>
+      </figure>
+
+      <h2>An open breaker needs a designed answer</h2>
+
+      <p>The question a pure breaker leaves open is what the user gets while it is open, and the answer should be a ladder, descending by honesty: a smaller local model with a visible &ldquo;reduced depth&rdquo; notice; then a semantic cache serving a verified previous answer, dated; then an honest refusal with a promise wired to a status page. Every rung labelled, because a degraded answer sold as a full one is a lie told in the success vocabulary. What never appears on the ladder is silence. Degradation is a product surface; the teams that treat it as an error page are the teams whose outages feel twice as long.</p>
+
+      <p>And one habit that makes the numbers real: rehearse. Inject the brownout in staging, monthly, and watch your configuration actually behave. The team in my opening story replayed their storm after hardening: the breaker opened in forty seconds, the ladder engaged, and the simulated bill stopped at eleven euro. Every number in their config had been tuned twice by rehearsal before production ever graded it.</p>
+
+      <p>Resilience decoration is now free, every assistant will wrap your call in a breaker on request. The configuration is still judgment: whose milliseconds, whose euros, what the customer sees on the worst afternoon of the month.</p>
+
+      <p>A question worth putting to your own team this week: does your LLM client have a spend cap that stops retries when things go bad, and if the breaker opened right now, what, exactly, would your users see? Next issue stays on the worst-afternoon theme but removes the alarm entirely. The most expensive incident in the book cost nothing, broke nothing, and paged nobody: a vendor quietly updated its embedding model, new documents drifted into a subtly different vector space, and answer quality slid for three weeks while every dashboard stayed green. Drift is the failure mode with no error message, and catching it needs a second observability, pointed at behaviour instead of infrastructure.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        Fourteen chapters on the same argument, built around one production RAG platform and
+        finishing on the 5G and 6G edge. The newsletter stands on its own, and you never need the
+        book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.com/dp/B0HDG88RCB" target="_blank" rel="noopener">Distributed Systems Thinking on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/distributed-systems-thinking/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/distributed-systems-thinking/08-94-in-training-71-in-production.html">&larr; 94% in training, 71% in production</a>
+      <span>Issue 10 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

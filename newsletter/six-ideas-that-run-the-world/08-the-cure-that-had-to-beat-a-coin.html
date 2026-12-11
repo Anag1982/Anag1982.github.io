@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The cure that had to beat a coin — Six Ideas, Issue 8</title>
+  <meta name="description" content="In 1948 British doctors split tuberculosis patients into two groups by chance to test streptomycin: the first modern randomised controlled trial. The probability behind it is coin-flip arithmetic you can do by hand, and it is the intellectual immune system of every medical claim you will ever read, including the headlines about foods that prevent cancer." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/six-ideas-that-run-the-world/08-the-cure-that-had-to-beat-a-coin.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="The cure that had to beat a coin" />
+  <meta property="og:description" content="Why recovery is not proof, what a run of five wins in a row is actually worth, and the twenty-tests trap that still catches careful people: the 1948 streptomycin trial, derived with school probability." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/six-ideas-that-run-the-world/08-the-cure-that-had-to-beat-a-coin.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/six-ideas-that-run-the-world/img/fig-08-twenty-tests-of-nothing.png" />
+  <meta property="article:published_time" content="2026-12-11" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "The cure that had to beat a coin",
+    "datePublished": "2026-12-11",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "Six Ideas" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/six-ideas-that-run-the-world/08-the-cure-that-had-to-beat-a-coin.html",
+    "description": "The 1948 streptomycin trial and the school probability behind randomised controlled trials: control groups, p-values, and the multiple-comparisons trap."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/six-ideas-that-run-the-world/">Six Ideas</a><span class="sep">·</span>Issue 8
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">Six Ideas · Issue 8</p>
+      <h1 class="article-title">The cure that had to beat a coin</h1>
+      <p class="article-meta">
+        <time datetime="2026-12-11">11 December 2026</time><span class="sep">·</span>7 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">In 1948 a group of British doctors did something that sounds obvious now and was radical then. To test whether the new drug streptomycin cured tuberculosis, they split patients into two groups by chance, gave one group the drug and the other the standard care, and compared what happened. It was the first modern randomised controlled trial, and the probability behind it is arithmetic you already own: the chances of coin flips and lopsided runs. This issue is the intellectual immune system of the whole series. By the end of it you will know, with numbers, why we test on thousands, and why a single striking finding dredged from many is worth almost nothing.</p>
+
+      <h2>Why recovery is not proof</h2>
+
+      <p>Start with the question the trial had to answer, because it is harder than it looks. Why is it not enough to give a promising treatment to sick people, watch many of them recover, and conclude that it works? Because people recover for many reasons. Diseases wax and wane on their own, the body heals, attention itself helps, and the sickest patients may never have been offered the treatment at all. Without a comparison group, the drug&rsquo;s effect is tangled up with everything else that was happening, and no amount of enthusiasm untangles it.</p>
+
+      <p>So you need a control group, and you need chance to build it. If a doctor chooses who gets the drug, even an honest doctor, even unconsciously, the healthier patients drift into the treatment group and the comparison is poisoned before it starts. The 1948 trial&rsquo;s innovation was to make the assignment by a genuinely random process, concealed so nobody could steer it. Randomisation is not a ritual of fairness; it is what makes the control group a true mirror, so that any difference between the groups beyond luck must be the drug. Blinding, where neither patient nor doctor knows who got what, closes the last gap, stopping hope and expectation from tipping the scores. Each safeguard removes one specific way a false result sneaks in.</p>
+
+      <p>And the result earned it. In the Medical Research Council&rsquo;s published trial, 107 patients with pulmonary tuberculosis were allocated by random numbers: at six months, 4 of the 55 streptomycin patients had died, about 7 percent, against 14 of the 52 bed-rest controls, about 27 percent. The drug worked, and for the first time in history, the evidence that a drug worked was a fair comparison rather than a collection of hopeful stories.</p>
+
+      <h2>The coin at the heart of it</h2>
+
+      <p>Here is the derivation, and it fits on a postcard. Suppose a treatment truly does nothing, and you test it by comparing pairs of similar patients, one treated, one not. For each pair, whether the treated patient does better is then a fair coin flip, probability one half. Test five pairs and suppose the treated patient wins all five. How surprising is that under pure luck? It is one half multiplied by itself five times: 1/32, a little over 3 percent. A clean sweep of five happens by chance about three times in a hundred, which is unusual enough to raise an eyebrow and nowhere near enough to settle anything.</p>
+
+      <p>That number, the probability of seeing a result at least as lopsided as yours if nothing were going on, is the seed of the p-value, the most used and most misread number in science. Read the definition again, because the misreading is the single most common error in interpreting medical claims. A p-value of 3 percent does not say there is a 97 percent chance the treatment works. It says: if the treatment did nothing, results this extreme would turn up about 3 percent of the time anyway. A small p-value makes pure chance an unlikely explanation. It does not, on its own, tell you the odds that the hypothesis is true, any more than &ldquo;this hand of cards was unlikely&rdquo; tells you the deck was rigged. Larger trials buy sharper verdicts: with ten pairs a clean sweep has probability 1/1024, and the general tool, the binomial sum over ways of choosing k successes from n, is the one the trial statisticians actually computed. That is why we test on thousands: with enough patients, even a modest real effect becomes a run of luck too long to believe.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/six-ideas-that-run-the-world/img/fig-08-twenty-tests-of-nothing-stacked.png" />
+          <img src="/newsletter/six-ideas-that-run-the-world/img/fig-08-twenty-tests-of-nothing.png" alt="Left, the binomial distribution of treated-patient wins out of ten pairs when the treatment does nothing, a symmetric hump centred on five with the extreme tail of nine or more wins shaded and labelled at about one in ninety-three; right, twenty honest tests of substances that do nothing, each shown as its p-value on a vertical scale with the five-percent significance line drawn across, nineteen points above the line and one below it, labelled as the expected single false alarm" loading="lazy" />
+        </picture>
+        <figcaption>Left, what pure luck looks like: the number of treated-patient wins in ten pairs when the treatment does nothing. Lopsided runs live in the thin tails, which is exactly why they carry evidence. Right, twenty honest tests of nothing, run at the 5 percent level: on average one crosses the line anyway. The marked point is not a discovery; it is the arithmetic working as designed.</figcaption>
+      </figure>
+
+      <h2>The trap that catches careful people</h2>
+
+      <p>Now the multiplication that protects you for the rest of your life. Run one test at the 5 percent level and you accept a one-in-twenty chance of a false alarm. Run twenty independent tests of things that in truth do nothing, and the chance that at least one comes up &ldquo;significant&rdquo; is 1 &minus; 0.95&sup2;&#8304;, about 64 percent. On average one of the twenty crosses the line, and more often than not at least one does. So a study that quietly tries twenty things, twenty foods, twenty genes, twenty subgroups, and reports the one that came out significant has told you almost nothing. This is the multiple-comparisons problem, honest results must be corrected for the number of things tried, and it is the first question to ask of any headline that says a food prevents cancer or a supplement boosts memory: how many things did they test, was there a control group, and how likely is this by chance? Most weak claims fall at one of those three hurdles.</p>
+
+      <p><strong>Where school ends.</strong> Real trials go well past the coin. They estimate not just whether an effect exists but how large it is, wrapping the estimate in confidence intervals; they weigh effect size against uncertainty; and modern analyses often use Bayesian methods, which combine the data with what was known before, mathematics you would meet in a university statistics course. The school core survives all of it: compare against a control, randomise the split, and ask how often luck alone would produce what you saw. Those three questions are enough to make you a hard person to fool.</p>
+
+      <p>The trial itself was designed largely by Austin Bradford Hill, and his route into the work is the kind this series keeps finding. Tuberculosis, the very disease the 1948 trial tested, had kept him from a medical career; barred from becoming a doctor, he trained in economics and statistics instead, then turned those tools on medicine. His insistence on concealed random allocation is what made the trial trustworthy, and he spent the next decade applying the same rigour to show, against fierce resistance, that smoking causes lung cancer. The founder of the modern clinical trial came to medicine by a side door, because illness had closed the front one.</p>
+
+      <p>Next issue stays with probability but lets it loose on a population. A disease where each case infects fifteen others can be stopped by vaccinating 93 in every 100 people, and not 85, and the cliff between those numbers is three lines of algebra. The arithmetic of an outbreak: the reproduction number, the herd immunity threshold, and an epidemic you can run in a spreadsheet with three columns.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        Fourteen chapters, from rockets to the energy budget of the planet, every central result
+        derived with school mathematics and every number referenced, are collected in the book
+        <em>Six Ideas That Run the World</em>. The newsletter stands on its own, and you never need
+        the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.co.uk/dp/B0H9P9B5FX" target="_blank" rel="noopener">Six Ideas That Run the World on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/six-ideas-that-run-the-world/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/six-ideas-that-run-the-world/07-the-picture-solved-overnight.html">&larr; The picture solved overnight</a>
+      <span>Issue 9 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

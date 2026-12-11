@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The walk downhill begins — The Maths Underneath, Issue 9</title>
+  <meta name="description" content="Gradient descent as an actual training loop: the one-line update, the learning rate that decides between crawling, converging and exploding, the stochastic version that makes training affordable, and the momentum and Adam variants that make it fast. The gradient from the last two issues finally gets used." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-ai/09-the-walk-downhill-begins.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="The walk downhill begins" />
+  <meta property="og:description" content="Backpropagation hands you a million slopes. This issue spends them: the gradient descent update, the learning rate as the single most important number you set, stochastic descent, and momentum, run and verified in a few lines of NumPy." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-ai/09-the-walk-downhill-begins.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-ai/img/fig-09-the-learning-rate-decides.png" />
+  <meta property="article:published_time" content="2026-12-11" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "The walk downhill begins",
+    "datePublished": "2026-12-11",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "The Maths Underneath" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-ai/09-the-walk-downhill-begins.html",
+    "description": "Gradient descent as a working training loop: the update rule, the learning rate, stochastic gradient descent, and momentum, each run and checked in NumPy."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-ai/">The Maths Underneath</a><span class="sep">·</span>Issue 9
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">The Maths Underneath · Issue 9</p>
+      <h1 class="article-title">The walk downhill begins</h1>
+      <p class="article-meta">
+        <time datetime="2026-12-11">11 December 2026</time><span class="sep">·</span>7 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">The last two issues built an expensive thing: the gradient of the loss with respect to every weight in a network, delivered by backpropagation in roughly the time of two forward passes. This issue finally spends it. Training a model means finding the weights that make its error small, and the recipe is almost embarrassingly plain: stand on the error surface, feel which way is uphill, take a small step the other way, repeat. That loop, gradient descent, is how essentially every model is trained, from a two-parameter regression to the largest language models running today. Everything interesting is in the word small.</p>
+
+      <h2>One line, repeated</h2>
+
+      <p>The whole algorithm is a single update. At the current weights, compute the gradient, and move a little way against it, because the gradient points uphill and we want down:</p>
+
+      <p style="text-align:center;"><em>w</em> &larr; <em>w</em> &minus; &eta; &nabla;<em>L</em>(<em>w</em>)</p>
+
+      <p>The arrow means &ldquo;replace the old value with the new one.&rdquo; The Greek letter &eta;, eta, is the learning rate, the size of the step, and it is a number you choose. Here is the loop on a deliberately awkward loss, an elongated bowl that is eight times steeper in one direction than the other, which is the shape real loss surfaces love to take:</p>
+
+      <pre><code>import numpy as np
+
+def loss(w): return 0.5 * (w[0]**2 + 8 * w[1]**2)   # an elongated bowl
+def grad(w): return np.array([w[0], 8 * w[1]])      # its gradient
+
+w = np.array([4.0, 1.2])                 # starting weights
+lr = 0.18                                # learning rate
+for step in range(50):
+    w = w - lr * grad(w)                 # step against the gradient
+print(round(loss(w), 6))                 # 0.0 -> reached the minimum
+print(np.round(w, 4))                    # [0.0002 0.    ] -> the bottom of the bowl</code></pre>
+
+      <p>Fifty steps, and the weights sit at the bottom of the bowl. No formula solved anything; the loop just kept stepping downhill until there was no downhill left. The shape of the surface decides how hard this is. A convex surface, one bowl, one bottom, always gives in. Real neural-network losses are not convex: they are bumpy, with several valleys of different depths, and downhill can settle into a dip that is not the deepest one. The honest and slightly surprising news from the field is that, with the fixes at the end of this issue, the walk works well enough anyway, and &ldquo;good enough&rdquo; valleys turn out to be everywhere.</p>
+
+      <h2>The number that decides everything</h2>
+
+      <p>The learning rate is the most important number you will ever set in a training run, and it is a real tradeoff with a real cliff. For our bowl, the steep direction has curvature 8, and the update multiplies the distance to the bottom by (1 &minus; 8&eta;) each step along it. That factor must be smaller than 1 in size, so this loss is only stable for &eta; below 2/8 = 0.25. Watch all three regimes happen:</p>
+
+      <pre><code>for lr in [0.03, 0.18, 0.30]:
+    w = np.array([4.0, 1.2])
+    for step in range(50):
+        w = w - lr * grad(w)
+    print(lr, '->', f'{loss(w):.2e}')
+# 0.03 -> 3.80e-01   too small: still far from the bottom
+# 0.18 -> 1.93e-08   about right: converged
+# 0.3  -> 2.36e+15   too large: diverged</code></pre>
+
+      <p>Too small and training crawls, spending thousands of steps on ground it could cross in tens. Too large and each step overshoots the valley floor, lands higher on the far wall, and is thrown further out every iteration; the loss grows instead of shrinking, and soon the numbers overflow into NaN. A diverging loss is almost always this, which is why the first thing to try when training blows up is a smaller learning rate, and the second is checking that the input features are scaled to comparable ranges, because a badly scaled feature is exactly what stretches a bowl into the elongated shape that forces &eta; to be tiny.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-ai/img/fig-09-the-learning-rate-decides-stacked.png" />
+          <img src="/newsletter/maths-for-ai/img/fig-09-the-learning-rate-decides.png" alt="Left, the elongated bowl's contour lines with two descent paths from the same start at a small learning rate: plain gradient descent dives to the valley floor and then crawls along it in tiny steps, while momentum overshoots, wobbles, and still closes on the minimum far sooner; right, loss against step number on a log scale for four runs: a too-small rate crawling, a good rate dropping steadily, a too-large rate exploding upward, and momentum at the small rate ending five orders of magnitude below plain descent" loading="lazy" />
+        </picture>
+        <figcaption>Left, the valley from above, both walkers at the same cautious &eta; = 0.03: plain descent drops to the floor and then inches along it, while momentum overshoots, wobbles, and still closes on the minimum far sooner. Right, the loss curves: too small crawls, about right converges, too large explodes, and momentum at the small rate ends up five orders of magnitude below plain descent at that rate. Note the log scale.</figcaption>
+      </figure>
+
+      <h2>Why nobody uses the whole dataset</h2>
+
+      <p>There is a cost I have hidden so far. The gradient of the loss is an average over training examples, so computing it exactly means touching the whole dataset for every single step. With millions of examples that is hopeless. Stochastic gradient descent, SGD, computes the gradient on a small random batch instead, perhaps 32 or 256 examples, and steps on that estimate. Each batch gives only an approximate gradient, so the path jitters and wanders rather than heading straight for the bottom. That is a bargain worth taking twice over: a step becomes hundreds or thousands of times cheaper, so you can afford vastly more of them, and the noise itself helps, shaking the weights out of shallow dips on a bumpy surface that would trap the exact gradient. One full pass through the dataset is called an epoch, and real training is many epochs of many small noisy steps. The batch size and the learning rate interact, larger batches giving steadier gradients at more cost per step, which is why the two knobs are tuned together.</p>
+
+      <h2>Memory makes it fast</h2>
+
+      <p>Plain descent treats every step as if history did not exist, and on an elongated valley that is slow in a specific, visible way: the steps zig-zag across the steep walls while creeping along the shallow floor. Momentum fixes this by remembering. Keep a running velocity, blend each new gradient into it, and step along the velocity instead:</p>
+
+      <pre><code>w = np.array([4.0, 1.2]); v = np.zeros(2)
+lr, beta = 0.03, 0.85
+for step in range(120):
+    v = beta * v - lr * grad(w)     # blend the new gradient into the velocity
+    w = w + v
+print(f'{loss(w):.2e}')             # 3.13e-08
+
+# plain descent, same rate, same number of steps:
+w = np.array([4.0, 1.2])
+for step in range(120):
+    w = w - 0.03 * grad(w)
+print(f'{loss(w):.2e}')             # 5.35e-03 -> 100,000 times higher</code></pre>
+
+      <p>Consistent progress in one direction accumulates speed; back-and-forth wobble across the valley cancels itself out. At the same learning rate and the same step count, momentum lands five orders of magnitude deeper than plain descent. The optimizer you will meet most often in practice, Adam, extends the same idea one notch: it keeps a running average of the gradient, like momentum, and also a running average of the gradient&rsquo;s size, which it uses to give every weight its own adapted step. The effect is that Adam behaves sensibly across many problems with little tuning, which is why it is the default in most frameworks. The theme is identical throughout: use the history of past gradients to take smarter steps than the raw gradient alone suggests.</p>
+
+      <p>Two named failure modes complete the honest picture. In deep networks the gradient can shrink toward zero as it passes backward through many layers, the vanishing gradient problem, so early layers barely learn; or it can blow up, the exploding gradient problem, and destabilise everything. These held the field back for years, and what changed was a collection of practical fixes: activation functions that do not flatten the gradient, careful weight initialisation, normalisation layers, and the adaptive optimizers above. With those in place, the simple act of walking downhill on a million-dimensional bumpy surface reliably finds weights that are good enough, even though it almost never finds the provable best. Machine learning has learned to live with that gap very comfortably.</p>
+
+      <p>That closes the calculus arc of this series: derivatives gave us slopes, backpropagation computed them all at once, and gradient descent just spent them. What none of this explains is where the loss function itself comes from, and why squared error for one problem and something called cross-entropy for another. The answer lives in the third pillar of the book, probability, and it starts gently. Next issue: probability as the mathematics of uncertainty, conditional probability, and Bayes&rsquo; theorem, ending on a famous calculation every reader should do once in their life, why a positive result from a 90-percent-accurate medical test can still mean you are probably fine.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">Follow along with the code</p>
+      <p>
+        Everything in this issue runs in the free companion notebook for this series, which opens in
+        your browser with nothing to install. The full sequence, with all the figures and worked
+        examples, is collected in the book <em>Maths for AI</em>. The newsletter stands on its own,
+        and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://colab.research.google.com/github/biddu/maths-for-ai-notebooks/blob/main/07_optimization_gradient_descent.ipynb" target="_blank" rel="noopener">Open the notebook</a>
+        <a class="btn btn-outline" href="https://www.amazon.co.uk/dp/B0H7QM2BB6" target="_blank" rel="noopener">Maths for AI on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-ai/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-ai/08-two-passes-a-million-slopes.html">&larr; Two passes, a million slopes</a>
+      <span>Issue 10 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qubits multiply, they do not add — Amplitudes, Issue 8</title>
+  <meta name="description" content="Two qubits do not live in the sum of their spaces but in the product. The tensor product, computed as NumPy's Kronecker product: why |0⟩ and |1⟩ glue into the four-amplitude |01⟩, how a gate acts on one qubit of a register, and the 2-to-the-n growth that is both the resource quantum computing runs on and the reason a laptop cannot simulate fifty qubits." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-quantum-computing/08-qubits-multiply-they-do-not-add.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Qubits multiply, they do not add" />
+  <meta property="og:description" content="Adding two qubit vectors gives a length-2 vector with no room for four basis states. The operation that combines quantum systems is the tensor product, and one NumPy call computes it." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-quantum-computing/08-qubits-multiply-they-do-not-add.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-quantum-computing/img/fig-08-the-doubling-register.png" />
+  <meta property="article:published_time" content="2026-12-11" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Qubits multiply, they do not add",
+    "datePublished": "2026-12-11",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "Amplitudes" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-quantum-computing/08-qubits-multiply-they-do-not-add.html",
+    "description": "The tensor product builds multi-qubit systems: the Kronecker product for vectors and matrices, acting on one qubit of a register, and the exponential dimension count."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-quantum-computing/">Amplitudes</a><span class="sep">·</span>Issue 8
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">Amplitudes · Issue 8</p>
+      <h1 class="article-title">Qubits multiply, they do not add</h1>
+      <p class="article-meta">
+        <time datetime="2026-12-11">11 December 2026</time><span class="sep">·</span>6 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">Everything in this series so far has lived inside one qubit: a vector of two complex amplitudes, measured, rotated, decomposed. Real quantum computers hold many qubits at once, and here is the fact this whole issue unpacks: two qubits together do not live in a space of dimension 2 + 2 = 4 by addition, but of 2 &times; 2 = 4 by multiplication, and the distinction starts mattering violently from the third qubit on. The operation that does the combining is the tensor product. It is one NumPy call, and it is where the size of quantum computing comes from.</p>
+
+      <h2>Why addition fails</h2>
+
+      <p>Try the obvious thing first. Qubit A is in state |0&#10217; = [1, 0] and qubit B is in |1&#10217; = [0, 1]. Add the vectors and you get [1, 1], still length 2. But the combined system has four basis states, |00&#10217;, |01&#10217;, |10&#10217; and |11&#10217;, one for each way the pair can read out, and a length-2 vector has no room for four independent amplitudes. There is not even a way to tell |01&#10217; apart from |10&#10217; in it. Addition is simply the wrong operation.</p>
+
+      <p>The right operation multiplies every amplitude of the first vector against every amplitude of the second, producing a vector of length 2 &times; 2 = 4, one entry per pair of basis states. That is the tensor product, written &otimes;. On concrete arrays it is computed by the Kronecker product, which NumPy exposes as <code>np.kron</code>: the abstract idea and the computable recipe for it.</p>
+
+      <pre><code>import numpy as np
+
+ket0 = np.array([1, 0], dtype=complex)
+ket1 = np.array([0, 1], dtype=complex)
+
+psi = np.kron(ket0, ket1)      # |0> tensor |1> = |01>
+print(psi.real)                # [0. 1. 0. 0.]
+print(np.kron(ket1, ket0).real)  # [0. 0. 1. 0.] -> |10>: order matters</code></pre>
+
+      <p>Read the four slots by their binary labels: slot 0 is |00&#10217;, slot 1 is |01&#10217;, slot 2 is |10&#10217;, slot 3 is |11&#10217;. A single 1 in slot 1 means the state is exactly |01&#10217;. And note what swapping the arguments did: <code>np.kron</code> is not commutative, because |01&#10217; and |10&#10217; are different physical situations. Which argument comes first decides which qubit is which, and that convention bites for real: most textbooks read the leftmost bit as the first qubit, while Qiskit numbers its qubits the other way around, rightmost bit first. The vector is the same; the reading differs. When a framework&rsquo;s output seems to have swapped your qubits, check the ordering convention before checking your algebra.</p>
+
+      <h2>Acting on one qubit of a register</h2>
+
+      <p>Gates combine by the same product. A single-qubit gate is a 2 &times; 2 matrix, but a two-qubit state is a length-4 vector, so the shapes do not even line up until you say what happens to the other qubit. The answer: tensor the gate you care about with the identity on the qubit you leave alone. The position in the product is the wiring diagram.</p>
+
+      <pre><code>I = np.eye(2, dtype=complex)
+X = np.array([[0, 1], [1, 0]], dtype=complex)   # the NOT gate
+ket00 = np.kron(ket0, ket0)
+
+print((np.kron(I, X) @ ket00).real)   # [0. 1. 0. 0.] -> |01>: second qubit flipped
+print((np.kron(X, I) @ ket00).real)   # [0. 0. 1. 0.] -> |10>: first qubit flipped
+
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)
+print(np.round((np.kron(H, I) @ ket00).real, 3))
+# [0.707 0.    0.707 0.   ] -> first qubit in superposition, second still |0></code></pre>
+
+      <p>Same gate X, different slot, different qubit flipped. The last line is worth a pause: a Hadamard on the first qubit alone turns |00&#10217; into an equal superposition of |00&#10217; and |10&#10217;, which is a perfectly ordinary product state. What it is not, yet, is entangled; making these two qubits genuinely correlated needs a gate that touches both at once, and that is two issues away. For now the rule is mechanical and worth memorising: identity marks the qubit left alone, and the Kronecker product of the pieces is the full-register gate.</p>
+
+      <h2>The doubling that pays for everything</h2>
+
+      <p>Now count. One qubit has 2 amplitudes. Tensor on a second and every existing basis state splits in two, one copy with the new qubit at |0&#10217; and one at |1&#10217;: 4 amplitudes. A third gives 8. An <em>n</em>-qubit register needs 2&#8319; complex numbers, not because anyone chose that, but because the tensor product multiplies the dimension by 2 every time.</p>
+
+      <pre><code>from functools import reduce
+for n in [1, 2, 3, 10]:
+    dim = len(reduce(np.kron, [ket0] * n))
+    print(n, 'qubits ->', dim, 'amplitudes')
+# 1 -> 2,  2 -> 4,  3 -> 8,  10 -> 1024
+# do NOT try n = 30: that vector alone is 2**30 amplitudes, 17 GB of memory
+print(2**30, 2**30 * 16 / 1e9, 'GB')   # 1073741824 17.179869184 GB</code></pre>
+
+      <p>At 30 qubits the state vector holds about a billion complex numbers, which at 16 bytes each is already 17 GB, past what a 16 GB laptop can hold; a full state-vector simulation on ordinary hardware caps out around 29 or 30 qubits. At 50 qubits the vector is 2&#8309;&#8304; amplitudes, roughly 18 petabytes, and no machine stores it plainly. Clever methods push past these numbers for special circuits, but nothing beats the exponential in general.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-quantum-computing/img/fig-08-the-doubling-register-stacked.png" />
+          <img src="/newsletter/maths-for-quantum-computing/img/fig-08-the-doubling-register.png" alt="Left, a branching tree showing one qubit's two basis states splitting into four two-qubit states and eight three-qubit states, each new qubit doubling the count; right, the state-vector memory requirement in bytes against qubit count on a logarithmic scale, crossing a dashed 16-gigabyte laptop line just before thirty qubits and reaching about eighteen petabytes at fifty" loading="lazy" />
+        </picture>
+        <figcaption>Left, each added qubit splits every basis state in two, which is the tensor product seen as a tree. Right, the price of writing the state down: memory doubles per qubit, crosses what a laptop holds at about 30 qubits, and reaches around 18 petabytes at 50. The same curve, read as a resource, is what a quantum computer holds natively.</figcaption>
+      </figure>
+
+      <p>The exponential cuts both ways, and this is the honest sentence to keep. Read as a cost, it is why simulating a modest quantum computer classically is hopeless: the classical machine must store all 2&#8319; numbers explicitly. Read as a resource, it is the whole bet of the field: a register of 300 physical qubits has more amplitudes than there are atoms in the observable universe, and a quantum computer transforms all of them with each gate, without writing any of them down. Every quantum algorithm is an attempt to make that hidden vastness pay off in the few bits a measurement can actually report, and the series has now built every tool that sentence uses.</p>
+
+      <p>One thing this issue deliberately skipped: with four amplitudes to play with, two qubits can be in states that no pair of single-qubit states multiplies out to, and those states, entangled ones, are where quantum computing stops being linear algebra with decoration. Before we can build them properly we need one more picture of the single qubit itself. Next issue puts every one-qubit state on the surface of a sphere, the Bloch sphere: how two complex amplitudes collapse to two real angles, why |0&#10217; and |1&#10217; sit at opposite poles despite being perpendicular as vectors, and the difference between the global phase nobody can measure and the relative phase that everything depends on.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        The full course, from complex numbers to the Deutsch-Jozsa algorithm, with exercises and
+        solutions and a runnable notebook for every chapter, is the book <em>Maths for Quantum
+        Computing</em>. The newsletter stands on its own, and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.co.uk/dp/B0H7XVWYXN" target="_blank" rel="noopener">Maths for Quantum Computing on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-quantum-computing/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-quantum-computing/07-the-numbers-a-measurement-can-report.html">&larr; The numbers a measurement can report</a>
+      <span>Issue 9 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

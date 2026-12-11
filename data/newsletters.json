@@ -75,6 +75,14 @@
           "date": "2026-11-13",
           "readingTime": "7 min",
           "summary": "The numerical gradient recipe costs two million evaluations for a million parameters, and the chain rule is the escape: linked rates multiply, a calculation is a graph, and one backward sweep delivers every partial derivative in roughly the time of two forward passes. Backpropagation built by hand on a small network, then checked against the slow recipe it replaces, to ten decimal places."
+        },
+        {
+          "number": 9,
+          "title": "The walk downhill begins",
+          "slug": "09-the-walk-downhill-begins",
+          "date": "2026-12-11",
+          "readingTime": "7 min",
+          "summary": "Backpropagation hands you a million slopes, and gradient descent spends them: one update line, repeated. The learning rate that decides between crawling, converging and exploding, the stochastic version that makes training affordable, and the momentum trick that lands five orders of magnitude deeper at the same step size."
         }
       ]
     },
@@ -153,6 +161,14 @@
           "date": "2026-11-13",
           "readingTime": "4 min",
           "summary": "A model ships at ninety-four percent and is at seventy-one three weeks later, byte-identical, with every dashboard green. Training-serving skew is two implementations of one feature definition diverging in the third decimal place, and the fixes are distributed-systems fixes: one code path, asserted sameness, versioned behaviour, and a quality SLO wired to a pager."
+        },
+        {
+          "number": 9,
+          "title": "Your circuit breaker is wrong for LLMs",
+          "slug": "09-your-circuit-breaker-is-wrong-for-llms",
+          "date": "2026-12-11",
+          "readingTime": "4 min",
+          "summary": "A team pays 3,800 euro in one afternoon to ask the same questions louder, because their retry policy was written for a world where a retry costs milliseconds rather than cents. Three amendments to the classical resilience toolkit: latency must count as failure, retries need a budget in money, and an open breaker needs a designed ladder of degraded answers."
         }
       ]
     },
@@ -223,6 +239,14 @@
           "date": "2026-11-13",
           "readingTime": "6 min",
           "summary": "The eigen-equation Av = λv sorts a matrix into its own private directions and the numbers attached to them, and diagonalisation rewrites it as nothing but those numbers. For the Hermitian observables of quantum mechanics the punchline lands: the eigenvalues are the measurement results, the eigenvectors are the states the measurement leaves behind, and the observable you choose decides which basis the state collapses into."
+        },
+        {
+          "number": 8,
+          "title": "Qubits multiply, they do not add",
+          "slug": "08-qubits-multiply-they-do-not-add",
+          "date": "2026-12-11",
+          "readingTime": "6 min",
+          "summary": "Two qubits do not live in the sum of their spaces but in the product. The tensor product, computed as one NumPy call: why |0⟩ and |1⟩ glue into the four-amplitude |01⟩, how a gate acts on one qubit of a register, and the 2ⁿ growth that is both the resource quantum computing runs on and the reason a laptop cannot simulate fifty qubits."
         }
       ]
     },
@@ -293,6 +317,14 @@
           "date": "2026-11-13",
           "readingTime": "7 min",
           "summary": "On 1 October 1971 a computer worked overnight and produced the first clinical CT image: the inside of a living skull, made not by new physics but by solving thousands of simultaneous equations, one per X-ray. The logarithm that turns attenuation into sums, a hidden grid reconstructed by hand, and Godfrey Hounsfield, the engineer who never went to university."
+        },
+        {
+          "number": 8,
+          "title": "The cure that had to beat a coin",
+          "slug": "08-the-cure-that-had-to-beat-a-coin",
+          "date": "2026-12-11",
+          "readingTime": "7 min",
+          "summary": "In 1948 British doctors split tuberculosis patients into two groups by chance to test streptomycin, and medicine has never argued from anecdote since. Control groups, randomisation, the coin-flip arithmetic behind the p-value, and the twenty-tests trap that still catches careful people — the intellectual immune system of every medical claim you will ever read."
         }
       ]
     },
@@ -363,6 +395,14 @@
           "date": "2026-11-13",
           "readingTime": "8 min",
           "summary": "Backpropagation through one transformer block with nothing deferred: the two matrix products every layer saves its inputs for, the softmax backward that avoids a Jacobian exactly s times too expensive, the attention transpose no shape check can catch, and the rule that a tensor read k times receives k gradient contributions, added, never averaged. Then the stack: 2 to the L terms, one unattenuated, and why deep transformers explode rather than vanish."
+        },
+        {
+          "number": 8,
+          "title": "Is 2.03 a good loss?",
+          "slug": "08-is-2-03-a-good-loss",
+          "date": "2026-12-11",
+          "readingTime": "7 min",
+          "summary": "The training loss turns out to be maximum likelihood wearing a logarithm, and it comes in four coordinate systems: nats, bits, perplexity and bits per byte. One number converted four ways, the tokenizer trap that moves perplexity 34 percent at identical quality, and the scaling arithmetic that prices the next tenth of a nat at six times the data."
         }
       ]
     },
@@ -433,6 +473,14 @@
           "date": "2026-11-13",
           "readingTime": "8 min",
           "summary": "The standards never write the letters SIS or LWE, yet every security claim rests on them. Short Integer Solution is exact SVP on a random q-ary lattice, which is why signatures mean constructing a short vector; Learning With Errors is exact BDD on the other family, a noisy linear system hiding a secret, which is why encryption means constructing a close target. One toy lattice shows decoding succeed inside λ₁/2 and quietly return the wrong secret past it."
+        },
+        {
+          "number": 8,
+          "title": "The price of the best attack",
+          "slug": "08-the-price-of-the-best-attack",
+          "date": "2026-12-11",
+          "readingTime": "7 min",
+          "summary": "Lattice reduction from LLL to BKZ, the core-SVP model, and the primal attack: the procedure that turns a lattice dimension and a noise level into the 2^0.292β operations an attacker actually needs. ML-KEM's security categories reproduced from public parameters, including the honest gap between the raw number and the threshold, and what closes it."
         }
       ]
     }

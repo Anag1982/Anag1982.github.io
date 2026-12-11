@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The price of the best attack — After Shor, Issue 8</title>
+  <meta name="description" content="Lattice reduction from LLL to BKZ, the core-SVP model the Kyber designers used to justify their security categories to NIST, and the arithmetic that turns a lattice dimension and a noise level into the number of operations an attacker actually needs. The 2-to-the-0.292-beta promised in issue 5, kept, and ML-KEM's category claims reproduced from public parameters." />
+  <link rel="canonical" href="https://avisheknag.one/newsletter/maths-for-pqc/08-the-price-of-the-best-attack.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="The price of the best attack" />
+  <meta property="og:description" content="How a lattice dimension and a noise level become 2-to-the-183 operations: LLL, BKZ, the Geometric Series Assumption, core-SVP, and the honest gap between the raw number and Category 3." />
+  <meta property="og:url" content="https://avisheknag.one/newsletter/maths-for-pqc/08-the-price-of-the-best-attack.html" />
+  <meta property="og:image" content="https://avisheknag.one/newsletter/maths-for-pqc/img/fig-08-pricing-the-dial.png" />
+  <meta property="article:published_time" content="2026-12-11" />
+  <meta property="article:author" content="Avishek Nag" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/newsletter/newsletter.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "The price of the best attack",
+    "datePublished": "2026-12-11",
+    "author": {
+      "@type": "Person",
+      "name": "Avishek Nag",
+      "affiliation": "University College Dublin",
+      "url": "https://avisheknag.one/"
+    },
+    "publisher": { "@type": "Person", "name": "Avishek Nag" },
+    "isPartOf": { "@type": "CreativeWorkSeries", "name": "After Shor" },
+    "mainEntityOfPage": "https://avisheknag.one/newsletter/maths-for-pqc/08-the-price-of-the-best-attack.html",
+    "description": "LLL, BKZ, the core-SVP cost model and the primal attack: reproducing ML-KEM's security category numbers from nothing but public parameters."
+  }
+  </script>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <span class="nav-brand"><a href="/">Avishek Nag</a></span>
+      <ul class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#publications">Publications</a></li>
+        <li><a href="/#books">Books</a></li>
+        <li><a href="/newsletter/" class="current">Newsletter</a></li>
+        <li><a href="/#teaching">Teaching</a></li>
+        <li><a href="/research-group.html">Research Group</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container-narrow">
+    <p class="crumb">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="/newsletter/">Newsletter</a><span class="sep">·</span>
+      <a href="/newsletter/maths-for-pqc/">After Shor</a><span class="sep">·</span>Issue 8
+    </p>
+
+    <header class="article-head">
+      <p class="article-kicker">After Shor · Issue 8</p>
+      <h1 class="article-title">The price of the best attack</h1>
+      <p class="article-meta">
+        <time datetime="2026-12-11">11 December 2026</time><span class="sep">·</span>7 min read<span class="sep">·</span>Avishek Nag
+      </p>
+    </header>
+
+    <article class="article-body">
+
+      <p class="lede">Two promissory notes come due today, and they turn out to be the same note. Issue 5 promised a specific operation count, about 2<sup>0.292&beta;</sup>, for the best known attack against ML-KEM-768. Issue 1 promised a way to verify the standards&rsquo; Category 1, 3 and 5 security claims rather than take them on trust. This issue keeps both at once, because the categories are justified by exactly that operation count: a procedure that turns a lattice dimension and a noise level into the number of operations an attacker actually needs, using nothing but the best published algorithm, run honestly. It is the same methodology the Kyber design team used to argue their case to NIST, and by the end you can rerun it yourself from public parameters.</p>
+
+      <h2>From a fast weak tool to an expensive dial</h2>
+
+      <p>Last issue established that the same lattice has many bases, some far friendlier to an attacker than others. The first algorithm to turn a bad basis into a better one, and the opening move of every attack here, is Lenstra, Lenstra and Lov&aacute;sz&rsquo;s 1982 reduction, LLL. Its conditions are local, each comparing only neighbouring basis directions, and that locality is why it runs in polynomial time. It is also why its guarantee is weak: the shortest vector LLL promises is within a factor 2<sup>(n&minus;1)/2</sup> of the true shortest. At n = 2 that is nearly tight. At the n = 700 of real cryptanalysis, 2<sup>(n&minus;1)/2</sup> is a number with about 105 decimal digits, an approximation so loose it says nothing about an attacker&rsquo;s reach. So the recurring claim that &ldquo;lattice crypto was broken by a 1982 algorithm&rdquo; has it exactly backwards: LLL is real, fast and nearly worthless at cryptographic scale, a preprocessing step rather than an attack.</p>
+
+      <p>The attack is BKZ, LLL&rsquo;s expensive descendant. BKZ with block size &beta; slides a window of &beta; consecutive directions along the basis and, inside each window, solves the shortest-vector problem exactly, in dimension &beta;, inserting what it finds and cleaning up, pass after pass until nothing changes. &beta; = 2 is essentially LLL; &beta; = n is one exact solve on the whole lattice at full exponential price. Everything in between is a genuine dial between reduction quality and cost, and the modelling question is what quality each setting buys. The working answer is the Geometric Series Assumption: a BKZ-&beta;-reduced basis&rsquo;s profile decays geometrically, at a rate &delta; predicted directly from &beta; by a formula of Chen and Nguyen&rsquo;s. Like last issue&rsquo;s Gaussian heuristic, it is a heuristic confirmed by extensive experiment, not a theorem, and the whole edifice is honest about that. Larger &beta;: smaller &delta;, better basis, vastly dearer window solves.</p>
+
+      <p>What does one window solve cost? That is the core-SVP model, and it is the number from issue 5&rsquo;s promise: solving exact SVP in dimension &beta; by lattice sieving costs about 2<sup>0.292&beta;</sup> operations classically, and about 2<sup>0.265&beta;</sup> on a quantum computer. The classical constant is Becker, Ducas, Gama and Laarhoven&rsquo;s 2016 sieve; the quantum one is Laarhoven&rsquo;s thesis. Both are the best published algorithm, not a proven floor, and the classical figure fell from 0.415 to 0.292 within a few years of algorithmic work. Nothing forces 0.292 to be the last word. It is simply the most recent one, and every security estimate below inherits that caveat.</p>
+
+      <h2>Aiming BKZ at a key</h2>
+
+      <p>The primal attack glues the target secret into a lattice. An LWE instance, b = As + e with everything over Z<sub>q</sub>, becomes a lattice in dimension d = m + kn + 1 (m samples used, kn secret coordinates) in which the vector (s, e, 1) is a genuine, unusually short lattice vector: its coordinates are small noise, so its length is about &sigma;&radic;(kn+m) in a lattice whose typical vectors are enormously longer. Finding the key is now literally last issue&rsquo;s SVP. Run BKZ-&beta; and, under the GSA, the attack succeeds exactly when the secret&rsquo;s projection onto the final &beta;-dimensional window, expected length &sigma;&radic;&beta;, is shorter than what the window&rsquo;s own solver would otherwise find. That single inequality, &sigma;&radic;&beta; &le; &delta;<sup>2&beta;&minus;d&minus;1</sup>&middot;q<sup>m/d</sup>, is Equation 9 of the Kyber specification. The attacker wants the smallest &beta; that satisfies it, optimised over how many samples m to use, because the smallest &beta; is the cheapest window solve. That search is a dozen lines:</p>
+
+      <pre><code>import numpy as np
+
+def gsa_delta(b):                      # Chen-Nguyen prediction
+    return ((np.pi*b)**(1/b) * b / (2*np.pi*np.e))**(1/(2*(b-1)))
+
+def min_beta(k, eta1, n=256, q=3329):  # primal attack, Kyber spec Eq. 9
+    sigma, kn, best = np.sqrt(eta1/2), k*n, None
+    for m in range(1, (k+1)*n + 1):
+        d = m + kn + 1
+        for b in range(50, 1200):
+            if sigma*np.sqrt(b) &lt;= gsa_delta(b)**(2*b-d-1) * q**(m/d):
+                if best is None or b &lt; best: best = b
+                break
+    return best
+
+b = min_beta(k=3, eta1=2)              # ML-KEM-768
+print(b, round(0.292*b), round(0.265*b))   # 624 182 165</code></pre>
+
+      <p>Run it for all three parameter sets and the published table reappears from nothing but (n, k, q, &eta;): the search lands on &beta; of 406, 624 and 874 against the specification&rsquo;s 406, 626 and 878, the residual few units being search-grid and rounding choices rather than a different model. Converting the specification&rsquo;s block sizes at 0.292&beta; gives the headline numbers: about 2<sup>118</sup> classical operations for ML-KEM-512, 2<sup>183</sup> for ML-KEM-768, 2<sup>256</sup> for ML-KEM-1024, with quantum counterparts 2<sup>107</sup>, 2<sup>166</sup> and 2<sup>232</sup>. Those are the numbers behind the categories, reproduced on a laptop in under a minute.</p>
+
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/newsletter/maths-for-pqc/img/fig-08-pricing-the-dial-stacked.png" />
+          <img src="/newsletter/maths-for-pqc/img/fig-08-pricing-the-dial.png" alt="Left, the Geometric Series Assumption's delta falling monotonically toward one as the BKZ block size grows from 50 to 1000, with the three ML-KEM block sizes 406, 626 and 878 marked on the curve; right, for each ML-KEM parameter set, a bar for the raw core-SVP classical cost of 2 to the 118, 183 and 256, a dashed line for its category threshold at 143, 207 and 272 bits sitting above each bar, and a diamond for the refined estimate at 151.5, 215.1 and 287.3 bits clearing the threshold" loading="lazy" />
+        </picture>
+        <figcaption>Left, the dial: bigger BKZ blocks buy a better-reduced basis, with &delta; sliding toward 1, and the three ML-KEM attacks need blocks of 406, 626 and 878. Right, the honest picture: every raw core-SVP figure (bars) sits below its own category threshold (dashed), and every refined estimate that charges for memory and overheads (diamonds) clears it.</figcaption>
+      </figure>
+
+      <h2>Category 3, honestly</h2>
+
+      <p>Now the uncomfortable comparison, stated plainly because the standard&rsquo;s credibility rests on it being statable. Category 3 is calibrated to AES-192 key search, which under NIST&rsquo;s depth-limited accounting costs about 2<sup>207</sup> gates. ML-KEM-768&rsquo;s raw core-SVP number is 2<sup>183</sup>, and 183 is less than 207. The same is true across the board: 2<sup>118</sup> against Category 1&rsquo;s 2<sup>143</sup>, 2<sup>256</sup> against Category 5&rsquo;s 2<sup>272</sup>. Every parameter set undershoots its own threshold in the raw model, a gap openly acknowledged by the Kyber team and by NIST, not something this newsletter is first to notice. What closes it is that 2<sup>0.292&beta;</sup> is a deliberately optimistic bound for the attacker: it counts idealised sieving operations in a model where memory is free, and lattice sieving is punishingly memory-bound. The specification&rsquo;s own refinement, which charges for memory access and polynomial overheads, lifts the three estimates to about 2<sup>151.5</sup>, 2<sup>215.1</sup> and 2<sup>287.3</sup>, each comfortably past its threshold, and NIST&rsquo;s Round 3 report draws exactly this conclusion. So the honest state of the art is a pair of numbers, not one: a conservative, reproducible lower bound sitting just under the bar, and a more careful estimate sitting comfortably over it. Reporting only the second would hide how much of the safety margin is doing real work; reporting only the first would understate the margin. Security levels are not measured like voltages. They are argued, from the best attack anyone has published, priced under stated assumptions, and the whole package is re-argued every time the 0.292 moves.</p>
+
+      <p>The hardness story of this series is now complete: problems, promises, and prices. What remains is to spend it. Next issue opens the standards themselves and builds FIPS 203, ML-KEM, in full: what a key-encapsulation mechanism actually is, the construction chain from Regev&rsquo;s 2005 blackboard scheme to the K-PKE inside the standard, compression as a deliberate, quantified source of extra noise, and the first genuinely new number since today&rsquo;s, the probability that an honest ciphertext fails to decrypt, computed rather than gestured at.</p>
+
+      <p class="article-sign">Avishek Nag<br />Dublin</p>
+
+    </article>
+
+    <div class="cta">
+      <p class="cta-title">The book this series comes from</p>
+      <p>
+        Sixteen chapters, from what quantum computing actually breaks through lattices, Learning
+        With Errors and the NIST standards read clause by clause, with 196 exercises and full
+        solutions, are collected in the book <em>Maths for Post-Quantum Cryptography</em>. The
+        newsletter stands on its own, and you never need the book to follow it.
+      </p>
+      <div class="cta-links">
+        <a class="btn btn-primary" href="https://www.amazon.com/dp/B0HFLYZQ3B/" target="_blank" rel="noopener">Maths for Post-Quantum Cryptography on Amazon</a>
+        <a class="btn btn-outline" href="/newsletter/maths-for-pqc/">All issues</a>
+      </div>
+    </div>
+
+    <nav class="issue-nav">
+      <a href="/newsletter/maths-for-pqc/07-how-short-and-how-close.html">&larr; How short, and how close</a>
+      <span>Issue 9 coming soon &rarr;</span>
+    </nav>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-name">Avishek Nag</p>
+          <p class="footer-email">School of Computer Science, University College Dublin, Science Centre Belfield, Dublin 4</p>
+        </div>
+        <p class="footer-copy">© 2026 Avishek Nag · University College Dublin</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
