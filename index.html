@@ -352,7 +352,6 @@
         <li><a href="#news">News</a></li>
         <li><a href="#publications">Publications</a></li>
         <li><a href="#books">Books</a></li>
-        <li><a href="/newsletter/">Newsletter</a></li>
         <li><a href="#teaching">Teaching</a></li>
         <li><a href="#projects">Projects</a></li>
         <li><a href="research-group.html">Research Group</a></li>
@@ -415,10 +414,10 @@
     </div>
   </section>
 
-  <!-- Authored Books -->
+  <!-- Edited Volumes -->
   <section id="books">
     <div class="container">
-      <h2 class="section-heading">Authored Books</h2>
+      <h2 class="section-heading">Edited Volumes</h2>
       <div id="books-container">
         <p style="color:#ccc; font-size:0.925rem;">Loading…</p>
       </div>
@@ -610,8 +609,9 @@
     }
 
     /* ── Books loader ── */
+    /* Only edited academic volumes are shown. To bring the self-published titles
+       back, add { key: 'authored', label: 'Authored' } as the first entry here. */
     const BOOK_GROUPS = [
-      { key: 'authored', label: 'Authored' },
       { key: 'edited',   label: 'Edited Volumes' }
     ];
 
@@ -650,7 +650,10 @@
         const res = await fetch('data/books.json');
         if (!res.ok) throw new Error();
         const books = await res.json();
-        if (!books.length) { document.getElementById('books').hidden = true; return; }
+        const shown = BOOK_GROUPS.map(g => g.key);
+        if (!books.some(b => shown.includes(b.category || 'authored'))) {
+          document.getElementById('books').hidden = true; return;
+        }
 
         el.innerHTML = BOOK_GROUPS.map(g => {
           const items = books
@@ -659,7 +662,7 @@
           if (!items.length) return '';
           return `
             <div class="book-group">
-              <p class="book-group-label">${g.label}</p>
+              ${BOOK_GROUPS.length > 1 ? `<p class="book-group-label">${g.label}</p>` : ''}
               <ul class="book-list">${items.map(bookEntry).join('')}</ul>
             </div>`;
         }).join('');
